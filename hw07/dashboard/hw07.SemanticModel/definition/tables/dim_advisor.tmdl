@@ -1,0 +1,80 @@
+table dim_advisor
+	lineageTag: d181ad82-fcea-46aa-9e35-bdfaa98f32ab
+
+	column advisor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: a2e7cc64-73fb-4caf-853d-31e02acc893f
+		summarizeBy: none
+		sourceColumn: advisor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_name
+		dataType: string
+		lineageTag: e7bce820-670d-42fd-b889-353ab3d53ca5
+		summarizeBy: none
+		sourceColumn: first_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_name
+		dataType: string
+		lineageTag: a213abdf-2067-4972-a34e-4330fec6e4c9
+		summarizeBy: none
+		sourceColumn: last_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: c3dd2d12-9ddb-4e9c-b4c9-dcf3bc9403a3
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column years_experience
+		dataType: int64
+		formatString: 0
+		lineageTag: d837a55d-350e-4a99-8f55-eed121eca9bf
+		summarizeBy: sum
+		sourceColumn: years_experience
+
+		annotation SummarizationSetBy = Automatic
+
+	column aum_target_mm
+		dataType: int64
+		formatString: 0
+		lineageTag: 6aecd1a0-99fb-474e-a2a5-abce3156f5ba
+		summarizeBy: sum
+		sourceColumn: aum_target_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column certifications
+		dataType: string
+		lineageTag: ac925ce7-6f36-4271-a749-abfc8459110d
+		summarizeBy: none
+		sourceColumn: certifications
+
+		annotation SummarizationSetBy = Automatic
+
+	column Advisor = [first_name] & " " & [last_name]
+		lineageTag: 05170352-140a-4075-9967-91ff94c399ea
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_advisor = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\dim_advisor.csv"),[Delimiter=",", Columns=7, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"advisor_id", Int64.Type}, {"first_name", type text}, {"last_name", type text}, {"region", type text}, {"years_experience", Int64.Type}, {"aum_target_mm", Int64.Type}, {"certifications", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

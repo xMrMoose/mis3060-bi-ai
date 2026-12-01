@@ -1,0 +1,85 @@
+// HW7 Part D: Power BI values for reports/powerbi_values.csv (same format as Assignment 6).
+// One row per measure x slice, all for 2024. Values are converted to text so they come out
+// unrounded, without the display formats ($, bn, %). Run in DAX query view (or any DAX client).
+//   year=2024                          every Page 1 card at the firm level (+ the card subtitles' shares)
+//   year=2024|client_tier=T            the flows/market split for each tier
+//   year=2024|region=R                 the flows/market split for each region
+//   year=2024|client_tier=UHNW         + the Page 2 cards for the tier reconciled (UHNW)
+DEFINE
+    VAR Firm =
+        CALCULATETABLE (
+            SELECTCOLUMNS (
+                {
+                    ( "Ending AUM", [Ending AUM] & "" ),
+                    ( "Ending AUM LY", [Ending AUM LY] & "" ),
+                    ( "AUM YoY %", [AUM YoY %] & "" ),
+                    ( "Net Flows", [Net Flows] & "" ),
+                    ( "Market Change", [Market Change] & "" ),
+                    ( "Organic Growth Rate", [Organic Growth Rate] & "" ),
+                    ( "Net Flows % of AUM Change", [Net Flows % of AUM Change] & "" ),
+                    ( "Market Change % of AUM Change", [Market Change % of AUM Change] & "" )
+                },
+                "measure", [Value1],
+                "slice", "year=2024",
+                "value", [Value2]
+            ),
+            dim_date[year] = 2024
+        )
+    VAR ByTier =
+        CALCULATETABLE (
+            SELECTCOLUMNS (
+                GENERATE (
+                    VALUES ( dim_client[client_tier] ),
+                    {
+                        ( "Ending AUM", [Ending AUM] & "" ),
+                        ( "Ending AUM LY", [Ending AUM LY] & "" ),
+                        ( "Net Flows", [Net Flows] & "" ),
+                        ( "Market Change", [Market Change] & "" )
+                    }
+                ),
+                "measure", [Value1],
+                "slice", "year=2024|client_tier=" & dim_client[client_tier],
+                "value", [Value2]
+            ),
+            dim_date[year] = 2024
+        )
+    VAR ByRegion =
+        CALCULATETABLE (
+            SELECTCOLUMNS (
+                GENERATE (
+                    VALUES ( dim_advisor[region] ),
+                    {
+                        ( "Ending AUM", [Ending AUM] & "" ),
+                        ( "Ending AUM LY", [Ending AUM LY] & "" ),
+                        ( "Net Flows", [Net Flows] & "" ),
+                        ( "Market Change", [Market Change] & "" )
+                    }
+                ),
+                "measure", [Value1],
+                "slice", "year=2024|region=" & dim_advisor[region],
+                "value", [Value2]
+            ),
+            dim_date[year] = 2024
+        )
+    VAR Page2Tier =
+        CALCULATETABLE (
+            SELECTCOLUMNS (
+                {
+                    ( "Ending Clients", [Ending Clients] & "" ),
+                    ( "Avg AUM per Client", [Avg AUM per Client] & "" ),
+                    ( "Fee Yield (bps)", [Fee Yield (bps)] & "" ),
+                    ( "AUM-Weighted Alpha", [AUM-Weighted Alpha] & "" ),
+                    ( "Alpha Signal", [Alpha Signal] & "" ),
+                    ( "Top 10 Client Share", [Top 10 Client Share] & "" )
+                },
+                "measure", [Value1],
+                "slice", "year=2024|client_tier=UHNW",
+                "value", [Value2]
+            ),
+            dim_date[year] = 2024,
+            dim_client[client_tier] = "UHNW"
+        )
+
+EVALUATE
+UNION ( Firm, ByTier, ByRegion, Page2Tier )
+ORDER BY [slice], [measure]

@@ -1,0 +1,138 @@
+table dim_client
+	lineageTag: f60500f1-f0a9-4e92-88fe-5cb6c4735bba
+
+	column client_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 073be2c8-1c28-4040-9618-17fc490ab4dd
+		summarizeBy: none
+		sourceColumn: client_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_name
+		dataType: string
+		lineageTag: 855c5ee7-195b-4ee2-9e51-46d9a18a674a
+		summarizeBy: none
+		sourceColumn: first_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_name
+		dataType: string
+		lineageTag: ef358d26-1fcc-45fc-ab0a-3092b7f504d5
+		summarizeBy: none
+		sourceColumn: last_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column age
+		dataType: int64
+		formatString: 0
+		lineageTag: b432940e-bc51-41dd-834e-bc0f31013025
+		summarizeBy: sum
+		sourceColumn: age
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: fadb2514-f780-46b4-af31-7733c6dc6bb8
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: 2bbb2c5d-b32c-4f3e-823e-e605f882c574
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column zip_code
+		dataType: string
+		lineageTag: 0bbb57d6-a705-44a2-a2dd-3e4f3dc62ed6
+		summarizeBy: none
+		sourceColumn: zip_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_profile
+		dataType: string
+		lineageTag: bc4ed04d-f6e6-4e4c-aabc-4032c9466d23
+		summarizeBy: none
+		sourceColumn: risk_profile
+
+		annotation SummarizationSetBy = Automatic
+
+	column client_tier
+		dataType: string
+		lineageTag: da1a863e-a888-4225-abb9-29fa2257e4fa
+		summarizeBy: none
+		sourceColumn: client_tier
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_account_type
+		dataType: string
+		lineageTag: 0457c728-a9b1-4ffd-86de-da463c2d7792
+		summarizeBy: none
+		sourceColumn: primary_account_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column initial_aum
+		dataType: double
+		lineageTag: c7a9daf4-d97e-408b-9846-a8eabc7019e8
+		summarizeBy: sum
+		sourceColumn: initial_aum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column client_since
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 6f312f55-f626-49e5-8cac-5ce4794ec9bd
+		summarizeBy: none
+		sourceColumn: client_since
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column advisor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e53b47b9-172f-43af-9db9-eb8c364e92cd
+		summarizeBy: sum
+		sourceColumn: advisor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1af65b9e-402d-482c-99ce-959e41d1e0aa
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_client = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\dim_client.csv"),[Delimiter=",", Columns=14, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"client_id", Int64.Type}, {"first_name", type text}, {"last_name", type text}, {"age", Int64.Type}, {"city", type text}, {"state", type text}, {"zip_code", type text}, {"risk_profile", type text}, {"client_tier", type text}, {"primary_account_type", type text}, {"initial_aum", type number}, {"client_since", type date}, {"advisor_id", Int64.Type}, {"is_active", type logical}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

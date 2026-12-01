@@ -1,0 +1,23 @@
+level,page,visual,kind,field,condition,how_created
+interaction,Growth Drivers,p1_split_tier -> p1_title,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_tier -> p1_card_ending_aum,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_tier -> p1_card_net_flows,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_tier -> p1_card_market_change,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_tier -> p1_card_organic,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_tier -> p1_split_firm,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_title,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_card_ending_aum,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_card_net_flows,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_card_market_change,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_card_organic,Edited interaction,,NoFilter,User
+interaction,Growth Drivers,p1_split_region -> p1_split_firm,Edited interaction,,NoFilter,User
+slicer,Growth Drivers,p1_slicer_region,Slicer selection,dim_advisor[region],(no condition: shows all values),saved state
+visual,Growth Drivers,p1_slicer_year,Categorical,dim_date[year],in {2021; 2022; 2023; 2024},User
+slicer,Growth Drivers,p1_slicer_year,Slicer selection,dim_date[year],in {2024},saved state
+visual,Growth Drivers,p1_split_tier,Advanced,_Measures[Net Flows],(no condition: shows all values),
+visual,Growth Drivers,p1_split_tier,Advanced,_Measures[Market Change],(no condition: shows all values),
+visual,Growth Drivers,p1_split_tier,Categorical,dim_client[client_tier],(no condition: shows all values),
+visual,Growth Drivers,p1_split_tier,Advanced,_Measures[Organic Growth Rate],(no condition: shows all values),
+visual,Growth Drivers,p1_split_tier,Advanced,_Measures[AUM YoY %],(no condition: shows all values),
+page,Segment Detail,,Categorical,dim_client[client_tier],in {UHNW},Drillthrough
+page,Segment Detail,,Drill-through,dim_client[client_tier],Keep all filters = On,pageBinding

@@ -1,0 +1,48 @@
+table dim_benchmark
+	lineageTag: 3d760a83-cac5-4bde-8859-a636472f24c9
+
+	column benchmark_id
+		dataType: int64
+		formatString: 0
+		lineageTag: eaf81098-729d-436f-83ec-51ba5e7267cd
+		summarizeBy: none
+		sourceColumn: benchmark_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column name
+		dataType: string
+		lineageTag: dcfdcc48-d748-4117-85a0-f57e2bf3d12d
+		summarizeBy: none
+		sourceColumn: name
+
+		annotation SummarizationSetBy = Automatic
+
+	column asset_class
+		dataType: string
+		lineageTag: e9586a46-e329-402b-978c-8242fd113d09
+		summarizeBy: none
+		sourceColumn: asset_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column ticker_proxy
+		dataType: string
+		lineageTag: dd9c54f2-a258-4493-b4f8-286f1bb88a7a
+		summarizeBy: none
+		sourceColumn: ticker_proxy
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_benchmark = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\dim_benchmark.csv"),[Delimiter=",", Columns=4, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"benchmark_id", Int64.Type}, {"name", type text}, {"asset_class", type text}, {"ticker_proxy", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

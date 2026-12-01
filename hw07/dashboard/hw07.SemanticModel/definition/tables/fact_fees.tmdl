@@ -1,0 +1,91 @@
+table fact_fees
+	lineageTag: 80af5c69-00b1-48f2-95d1-5a0f6fb2a5c5
+
+	column fee_id
+		dataType: int64
+		formatString: 0
+		lineageTag: fb640d91-8e4e-49f8-8b35-c599d9cebe1e
+		summarizeBy: sum
+		sourceColumn: fee_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column client_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 3855071b-7cec-4fc5-a0e8-299a517262a1
+		summarizeBy: none
+		sourceColumn: client_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column advisor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 53e7be3d-bc61-46a3-a9c3-7eac263133a3
+		summarizeBy: none
+		sourceColumn: advisor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column fee_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8cf53540-eb60-4105-80ef-5a91ce0419a9
+		summarizeBy: none
+		sourceColumn: fee_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fee_type
+		dataType: string
+		lineageTag: 41273d04-ca62-4fc3-8385-2f3c2465d52d
+		summarizeBy: none
+		sourceColumn: fee_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column aum_basis
+		dataType: double
+		lineageTag: 7e414100-ad20-4847-8304-3af0d33e6624
+		summarizeBy: sum
+		sourceColumn: aum_basis
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column bps_charged
+		dataType: double
+		lineageTag: 3cd35b34-b3c7-4f4f-b283-16dcac2d3166
+		summarizeBy: sum
+		sourceColumn: bps_charged
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column amount
+		dataType: double
+		lineageTag: ac2c74b2-22b8-4471-b5da-aca50082e6ed
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_fees = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\fact_fees.csv"),[Delimiter=",", Columns=8, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"fee_id", Int64.Type}, {"client_id", Int64.Type}, {"advisor_id", Int64.Type}, {"fee_date", type date}, {"fee_type", type text}, {"aum_basis", type number}, {"bps_charged", type number}, {"amount", type number}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

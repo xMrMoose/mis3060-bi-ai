@@ -1,0 +1,27 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["fact_transactions","fact_portfolio_snapshot","fact_fees","dim_advisor","dim_benchmark","dim_client","dim_date","dim_security"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table fact_transactions
+ref table fact_portfolio_snapshot
+ref table fact_fees
+ref table dim_advisor
+ref table dim_benchmark
+ref table dim_client
+ref table dim_date
+ref table dim_security
+ref table _Measures
+
+ref cultureInfo en-US
+

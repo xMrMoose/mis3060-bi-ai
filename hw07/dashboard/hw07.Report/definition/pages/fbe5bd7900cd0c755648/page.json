@@ -1,0 +1,70 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "fbe5bd7900cd0c755648",
+  "displayName": "Growth Drivers",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "visualInteractions": [
+    {
+      "source": "p1_split_tier",
+      "target": "p1_title",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_tier",
+      "target": "p1_card_ending_aum",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_tier",
+      "target": "p1_card_net_flows",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_tier",
+      "target": "p1_card_market_change",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_tier",
+      "target": "p1_card_organic",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_tier",
+      "target": "p1_split_firm",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_title",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_card_ending_aum",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_card_net_flows",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_card_market_change",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_card_organic",
+      "type": "NoFilter"
+    },
+    {
+      "source": "p1_split_region",
+      "target": "p1_split_firm",
+      "type": "NoFilter"
+    }
+  ]
+}

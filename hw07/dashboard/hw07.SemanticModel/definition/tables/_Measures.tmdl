@@ -1,0 +1,628 @@
+table _Measures
+	lineageTag: 9861b123-c1dc-4536-8c36-7e8209308b9d
+
+	measure 'Total Fees' = sum(fact_fees[amount])
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 11e4c1bc-0cb5-48c7-8fcf-7d401a35f4e0
+
+	measure 'Fee Charges' = COUNTROWS(fact_fees)
+		formatString: 0
+		lineageTag: 54fccf5c-e1c9-4750-ad4d-fa21327789d0
+
+	measure 'Fee-Paying Clients' = DISTINCTCOUNT(fact_fees[client_id])
+		formatString: 0
+		lineageTag: 89ff727f-d2c4-4c05-968d-b05d44a10af4
+
+	measure 'Largest Fee' = max(fact_fees[amount])
+		lineageTag: a33a841b-3912-4850-b8e3-41722e3b0df7
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Transaction Count' = COUNTROWS(fact_transactions)
+		formatString: 0
+		lineageTag: 2a453d85-174d-444a-8b19-e36d11d85f63
+
+	measure 'Snapshot Rows' = countrows(fact_portfolio_snapshot)
+		formatString: 0
+		lineageTag: 77fb990e-a1ee-4cb4-9b1e-7a6635f38f0f
+
+	measure 'Avg Fee per Charge' = DIVIDE( [Total Fees], [Fee Charges])
+		lineageTag: 029c84e4-d0c5-48bf-b001-220a98d7ce37
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Effective Fee Rate (bps)' = DIVIDE([Total Fees]*12*10000, sum(fact_fees[aum_basis]))
+		lineageTag: b653b398-1590-4520-84a2-149f0ef36a20
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Perf Fee Share' = DIVIDE(CALCULATE([Total Fees], fact_fees[fee_type] = "Performance"), [Total Fees])
+		lineageTag: 841571a1-d245-4c0c-9092-7cf9aa3941a1
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Avg Fees per Client' = DIVIDE([Total Fees], [Fee-Paying Clients])
+		lineageTag: 97276268-8c2b-4386-b214-607762539228
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'AUM-Weighted Alpha' =
+			VAR LastSnapshot =
+			    LASTNONBLANK ( dim_date[date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+			RETURN
+			    CALCULATE (
+			        DIVIDE (
+			            SUMX (
+			                fact_portfolio_snapshot,
+			                fact_portfolio_snapshot[aum] * fact_portfolio_snapshot[active_alpha_ytd]
+			            ),
+			            SUM ( fact_portfolio_snapshot[aum] )
+			        ),
+			        LastSnapshot,
+			        fact_portfolio_snapshot[is_return_suspect] = 0
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Growth KPIs
+		lineageTag: 7384b545-7462-4447-94c2-6f6b152eb4ea
+
+	measure 'Est. ETF Expense on Buys' = CALCULATE(sumx(fact_transactions, fact_transactions[amount]*RELATED(dim_security[expense_ratio_bps])/10000), fact_transactions[txn_type]="Buy")
+		lineageTag: 1fb92dff-9b59-4539-92ee-12d34dabc8d9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Deposit = CALCULATE(sum(fact_transactions[amount]), fact_transactions[txn_type]="Deposit")
+		lineageTag: bbd93762-cfc3-48af-97cc-7c2cb2aa8505
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Withdraws = CALCULATE(sum(fact_transactions[amount]), fact_transactions[txn_type]="Withdrawal")
+		lineageTag: a6c6bce4-c104-4c81-9cec-ae9b8fc2ae41
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Net Flows' = [Deposit] - [Withdraws]
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 3647edbf-5413-48b5-b9e7-164ebaa30e87
+
+	measure '% of Firm Fees' = DIVIDE([Total Fees], CALCULATE([Total Fees], REMOVEFILTERS(dim_advisor)))
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 7df28be8-9195-4953-8637-c99095113ac7
+
+	measure 'New Clients' = CALCULATE(countrows(dim_client), USERELATIONSHIP(dim_client[client_since], dim_date[date]))
+		lineageTag: 1b3b07d4-5f4e-4507-9be9-650b5a57ef8d
+
+	measure 'Fee Rate Gap vs Firm (bps)' =
+			
+			VAR AdvisorRate = [Effective Fee Rate (bps)]
+			VAR FirmRate = CALCULATE([Effective Fee Rate (bps)], REMOVEFILTERS(dim_advisor))
+			RETURN
+			AdvisorRate - FirmRate
+		lineageTag: a1c6fe14-f085-4e72-93dd-5885f4cf2e71
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fee Rate Band' =
+			
+			VAR r = [Effective Fee Rate (bps)]
+			RETURN SWITCH(TRUE(), ISBLANK(r), BLANK(), r>=80, "Premium", r>=50, "Standard", "Institutional")
+		lineageTag: 8146f2b3-3698-416a-8805-77ed679327ea
+
+	measure 'Advisor Fee Rank' = if (HASONEVALUE(dim_advisor[advisor_id]), RANKX(ALL(dim_advisor), [Total Fees]))
+		formatString: 0
+		lineageTag: 05e07060-8861-4a77-9b56-751c19999e76
+
+	measure 'Region Fees' = ```
+			
+			    CALCULATE ( [Total Fees], ALLEXCEPT ( dim_advisor, dim_advisor[region] ) )
+			```
+		lineageTag: 7b4d4a47-e77b-4567-9390-90484fd9fda1
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fees from $100K+ Clients' =
+			
+			CALCULATE ( [Total Fees],
+			    FILTER ( VALUES ( dim_client[client_id] ), [Total Fees] > 100000 ) )
+		lineageTag: 4c6f4fbe-5606-4380-94e5-1fa395a6735e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Top 5 Advisor Fees' = ```
+			
+			    CALCULATE ( [Total Fees], TOPN ( 5, ALL ( dim_advisor ), [Total Fees] ) )
+			```
+		lineageTag: 597c150b-2f2b-4d50-a7fb-92e38078b2c8
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fees YTD' = TOTALYTD ( [Total Fees], dim_date[date] )
+		lineageTag: 56d7521e-97ec-4d8c-85a8-1a7914b8c2ec
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fees LY' = ```
+			
+			    CALCULATE ( [Total Fees], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+			```
+		lineageTag: 6767292c-fa3c-4b5e-b1f6-4a69e0ee7386
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fees YoY %' = DIVIDE ( [Total Fees] - [Fees LY], [Fees LY] )
+		lineageTag: 96db6ff0-3fb9-4d4e-9a0b-344de6e1c0a4
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fees PM' = ```
+			
+			    CALCULATE ( [Total Fees], DATEADD ( dim_date[date], -1, MONTH ) )
+			```
+		lineageTag: ff7191fb-a36f-4249-b122-01b7b224aaac
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Ending AUM' =
+			
+			CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ),
+			    LASTNONBLANK ( dim_date[date],
+			        CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) ) )
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 373b8a90-d365-4276-98be-db7a6acedf1b
+
+	measure 'Fee Share %' = DIVIDE([Total Fees], CALCULATE([Total Fees], REMOVEFILTERS(fact_fees[fee_type])))
+		lineageTag: db4ca707-80b9-45cb-9ccd-67801652723b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Firm Fee Rate (bps)' = CALCULATE([Effective Fee Rate (bps)], all(dim_advisor))
+		lineageTag: 2f29dd6e-987e-4319-94fc-5b8f5ba1ed02
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Ending AUM LY' = CALCULATE ( [Ending AUM], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 39310a5d-0a88-4ab8-93ff-19e751dde01d
+
+	measure 'AUM YoY %' = DIVIDE ( [Ending AUM] - [Ending AUM LY], [Ending AUM LY] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Growth KPIs
+		lineageTag: a28a727f-23f1-4616-b75e-4cf1be4e2bb3
+
+	measure 'Ending Clients' =
+			CALCULATE (
+			    DISTINCTCOUNT ( fact_portfolio_snapshot[client_id] ),
+			    LASTNONBLANK ( dim_date[date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+			)
+		formatString: #,0
+		displayFolder: Growth KPIs
+		lineageTag: 013288c7-3534-4cc5-baca-cb7a2ba82510
+
+	measure 'Avg AUM per Client' = DIVIDE ( [Ending AUM], [Ending Clients] )
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: ac0882cb-6071-4d8a-9569-c9267561f070
+
+	measure 'Fee Yield (bps)' = DIVIDE ( [Total Fees] * 12 * 10000, SUM ( fact_portfolio_snapshot[aum] ) )
+		formatString: #,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 881f6e07-da06-471c-a57d-f592a0062d7e
+
+	measure 'Organic Growth Rate' = DIVIDE ( [Net Flows], [Ending AUM LY] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Growth KPIs
+		lineageTag: 70b18e66-4abf-46bf-86d8-8010d36f8cb9
+
+	measure 'Alpha Signal' =
+			VAR Alpha = [AUM-Weighted Alpha]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Alpha ), BLANK (),
+			        Alpha >= 0.02, "Outperforming",
+			        Alpha <= -0.02, "Lagging",
+			        "In line"
+			    )
+		displayFolder: Growth KPIs
+		lineageTag: c22aea16-027c-4530-a77a-ef37971a0f8c
+
+	measure 'Top 10 Client Share' =
+			VAR LastSnapshot =
+			    LASTNONBLANK ( dim_date[date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+			VAR Top10Clients =
+			    TOPN (
+			        10,
+			        VALUES ( dim_client[client_id] ),
+			        CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), LastSnapshot ),
+			        DESC
+			    )
+			RETURN
+			    DIVIDE (
+			        CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), Top10Clients, LastSnapshot ),
+			        CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), LastSnapshot )
+			    )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Growth KPIs
+		lineageTag: 9d7fc2f7-1158-469d-b8d7-bb2121eab941
+
+	measure 'Market Change' = ( [Ending AUM] - [Ending AUM LY] ) - [Net Flows]
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Growth KPIs
+		lineageTag: 4dcd50cd-34ca-47bd-b59d-a7c97c79ab17
+
+	measure 'AUM Change' = IF ( NOT ISBLANK ( [Ending AUM LY] ), [Ending AUM] - [Ending AUM LY] )
+		formatString: \$#,0.00;-\$#,0.00;\$#,0.00
+		displayFolder: Display
+		lineageTag: f8a9690b-cb43-417f-834e-2f73ab61ba45
+
+	measure 'Market Change % of AUM Change' = DIVIDE ( [Market Change], [AUM Change] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Display
+		lineageTag: f4549fd2-fff2-432b-b02c-583a51e110b4
+
+	measure 'Net Flows % of AUM Change' = DIVIDE ( [Net Flows], [AUM Change] )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Display
+		lineageTag: 17da8cb3-7f26-4080-a2bf-09944efcc9f0
+
+	measure 'Selected Year Label' =
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			RETURN IF ( ISBLANK ( y ), "all years", FORMAT ( y, "0" ) )
+		displayFolder: Display
+		lineageTag: c67aac84-9fe2-4dcd-9cac-00158d7380f4
+
+	measure 'Region Scope Label' =
+			IF (
+			    ISFILTERED ( dim_advisor[region] ),
+			    IF (
+			        HASONEVALUE ( dim_advisor[region] ),
+			        "the " & SELECTEDVALUE ( dim_advisor[region] ) & " region",
+			        "the selected regions"
+			    ),
+			    "the firm"
+			)
+		displayFolder: Display
+		lineageTag: 0a0c897a-9ee2-4999-ad81-24001615a2b9
+
+	measure 'Page1 Title' =
+			VAR y = [Selected Year Label]
+			VAR regionScope = [Region Scope Label]
+			VAR chg = [AUM Change]
+			VAR mc = [Market Change]
+			VAR nf = [Net Flows]
+			VAR mShare = [Market Change % of AUM Change]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        NOT ( HASONEVALUE ( dim_date[year] ) ) || ISBLANK ( chg ),
+			            "Select one year (2021-2024) to see where AUM growth came from",
+			        chg >= 0 && mShare >= 0.5,
+			            "Markets, not new money, drove " & y & " growth for " & regionScope & ": market change was "
+			                & FORMAT ( mShare, "0%" ) & " of the " & FORMAT ( chg / 1e9, "$#,0.00" ) & "bn AUM gain",
+			        chg >= 0,
+			            "New money drove " & y & " growth for " & regionScope & ": net flows were "
+			                & FORMAT ( [Net Flows % of AUM Change], "0%" ) & " of the " & FORMAT ( chg / 1e9, "$#,0.00" ) & "bn AUM gain",
+			        "AUM fell " & FORMAT ( -chg / 1e9, "$#,0.00" ) & "bn for " & regionScope & " in " & y & ": market change of "
+			            & FORMAT ( mc / 1e9, "$#,0.00" ) & "bn outweighed net flows of " & FORMAT ( nf / 1e6, "$#,0.0" ) & "M"
+			    )
+		displayFolder: Display
+		lineageTag: a13a82ca-5a79-4f4c-9a1f-4035ccb2dafa
+
+	measure 'Ending AUM Comparison' =
+			VAR yoy = [AUM YoY %]
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			VAR prior = IF ( ISBLANK ( y ), "prior year", "Dec " & FORMAT ( y - 1, "0" ) )
+			RETURN
+			    IF (
+			        ISBLANK ( yoy ),
+			        "No prior year to compare",
+			        IF ( yoy >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( yoy ), "0.00%" ) & " vs " & prior
+			            & " (" & FORMAT ( [Ending AUM LY] / 1e9, "$#,0.00" ) & "bn)"
+			    )
+		displayFolder: Display
+		lineageTag: 92545a55-093f-44bf-bdf0-521583ca9517
+
+	measure 'Net Flows Comparison' = IF ( NOT ISBLANK ( [AUM Change] ), FORMAT ( [Net Flows % of AUM Change], "0.0%" ) & " of the year's AUM change" )
+		displayFolder: Display
+		lineageTag: d1b5f0dc-fef3-487a-81f9-b588705d03b2
+
+	measure 'Market Change Comparison' = IF ( NOT ISBLANK ( [AUM Change] ), FORMAT ( [Market Change % of AUM Change], "0.0%" ) & " of the year's AUM change" )
+		displayFolder: Display
+		lineageTag: c3b26752-4d50-44f4-982c-66abe1d29dd9
+
+	measure 'Organic Growth Comparison' =
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			RETURN
+			    IF ( NOT ISBLANK ( [Ending AUM LY] ), "New money as a share of Dec " & FORMAT ( y - 1, "0" ) & " AUM" )
+		displayFolder: Display
+		lineageTag: 7be9ea57-caca-4076-bc60-07eccd978b50
+
+	measure 'Firm Split Title' =
+			VAR mc = [Market Change]
+			VAR nf = [Net Flows]
+			VAR y = [Selected Year Label]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( [AUM Change] ), "Net flows vs. market change",
+			        mc > 0 && nf > 0 && mc >= nf,
+			            "Market change was " & FORMAT ( DIVIDE ( mc, nf ), "#,0" ) & "x net flows in " & y,
+			        mc > 0 && nf > 0,
+			            "Net flows were " & FORMAT ( DIVIDE ( nf, mc ), "#,0" ) & "x market change in " & y,
+			        "Net flows " & FORMAT ( nf / 1e6, "$#,0" ) & "M vs. market change " & FORMAT ( mc / 1e6, "$#,0" ) & "M in " & y
+			    )
+		displayFolder: Display
+		lineageTag: 38187e7a-f237-45f7-956b-c1d71b2fcef2
+
+	measure 'Tier Split Title' =
+			VAR mcTotal = [Market Change]
+			VAR topTier = MAXX ( TOPN ( 1, VALUES ( dim_client[client_tier] ), [Market Change], DESC ), dim_client[client_tier] )
+			VAR topMC = CALCULATE ( [Market Change], dim_client[client_tier] = topTier )
+			VAR flowTier = MAXX ( TOPN ( 1, VALUES ( dim_client[client_tier] ), [Net Flows], DESC ), dim_client[client_tier] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( [AUM Change] ), "Net flows vs. market change by client tier",
+			        mcTotal > 0,
+			            topTier & " drove " & FORMAT ( DIVIDE ( topMC, mcTotal ), "0%" ) & " of market change; "
+			                & flowTier & " brought in the most new money",
+			        topTier & " had the largest market change; " & flowTier & " brought in the most new money"
+			    )
+		displayFolder: Display
+		lineageTag: e40d9d32-328d-4746-933d-79741ea1d741
+
+	measure 'Region Split Title' =
+			VAR topRegion = MAXX ( TOPN ( 1, VALUES ( dim_advisor[region] ), [Market Change], DESC ), dim_advisor[region] )
+			VAR topMC = CALCULATE ( [Market Change], dim_advisor[region] = topRegion )
+			VAR minChange = MINX ( VALUES ( dim_advisor[region] ), [AUM Change] )
+			VAR maxFlowShare = MAXX ( VALUES ( dim_advisor[region] ), [Net Flows % of AUM Change] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( [AUM Change] ), "Net flows vs. market change by region",
+			        minChange > 0,
+			            topRegion & " led market change (" & FORMAT ( topMC / 1e6, "$#,0" ) & "M); net flows were at most "
+			                & FORMAT ( maxFlowShare, "0.0%" ) & " of any region's gain",
+			        topRegion & " led market change (" & FORMAT ( topMC / 1e6, "$#,0" ) & "M)"
+			    )
+		displayFolder: Display
+		lineageTag: a87e1442-138d-4e96-b738-27166421d54b
+
+	measure 'Segment Subtitle' =
+			VAR tier = SELECTEDVALUE ( dim_client[client_tier] )
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			VAR regions =
+			    IF (
+			        ISFILTERED ( dim_advisor[region] ),
+			        CONCATENATEX ( VALUES ( dim_advisor[region] ), dim_advisor[region], ", ", dim_advisor[region], ASC ),
+			        "all regions"
+			    )
+			RETURN
+			    "Segment detail: " & IF ( ISBLANK ( tier ), "all clients", tier & " clients" )
+			        & " · " & IF ( ISBLANK ( y ), "all years", FORMAT ( y, "0" ) ) & " · " & regions
+		displayFolder: Display
+		lineageTag: 71a02171-1eb3-4fec-9231-92e0fbb81f22
+
+	measure 'Alpha Signal Label' = "Alpha Signal: " & COALESCE ( [Alpha Signal], "n/a" )
+		displayFolder: Display
+		lineageTag: 6c3b4918-7d2b-45e8-b937-5731b091dccb
+
+	measure 'Top 10 Client Rank' =
+			VAR SegmentLast =
+			    CALCULATETABLE (
+			        LASTNONBLANK ( dim_date[date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) ),
+			        ALLSELECTED ( dim_client )
+			    )
+			-- Score every client once in the segment context (the table's client_id and name filters removed),
+			-- so the comparison clients don't inherit the current row's name filter.
+			VAR SegmentAUM =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( dim_client[client_id] ),
+			            "@aum", CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), SegmentLast )
+			        ),
+			        ALLSELECTED ( dim_client )
+			    )
+			VAR ThisID = SELECTEDVALUE ( dim_client[client_id] )
+			VAR ThisAUM = MAXX ( FILTER ( SegmentAUM, dim_client[client_id] = ThisID ), [@aum] )
+			VAR Rnk = COUNTROWS ( FILTER ( SegmentAUM, [@aum] > ThisAUM ) ) + 1
+			RETURN
+			    IF ( NOT ISBLANK ( ThisID ) && NOT ISBLANK ( ThisAUM ) && Rnk <= 10, Rnk )
+		formatString: 0
+		displayFolder: Display
+		lineageTag: 39945ab8-351d-4be8-ad58-00a803c2e7a6
+
+	measure 'Top 10 Ending AUM' = IF ( NOT ISBLANK ( [Top 10 Client Rank] ), [Ending AUM] )
+		formatString: \$#,0;-\$#,0;\$#,0
+		displayFolder: Display
+		lineageTag: 527fe96a-16b2-43c3-9901-e634c9b20353
+
+	measure 'Top 10 % of Segment' = DIVIDE ( [Top 10 Ending AUM], CALCULATE ( [Ending AUM], ALLSELECTED ( dim_client ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Display
+		lineageTag: 499bc3e2-5b81-404d-ad80-89159651fce0
+
+	measure 'Top 10 AUM Shade' =
+			VAR r = [Top 10 Client Rank]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( r ), BLANK (),
+			        r <= 3, "#9DB9E0",
+			        r <= 6, "#C5D6EE",
+			        "#E6EDF7"
+			    )
+		displayFolder: Display
+		lineageTag: ecda2372-5dba-42fd-8d44-70e59258a32a
+
+	measure 'Alt Page1 Title' = "Page title: " & [Page1 Title]
+		displayFolder: Alt Text
+		lineageTag: df6694f7-6fd3-40e7-b830-91cdcf5f7e76
+
+	measure 'Alt Ending AUM Card' =
+			VAR yoy = [AUM YoY %]
+			RETURN
+			    "Card: Ending AUM for " & [Region Scope Label] & " in " & [Selected Year Label] & " is "
+			        & FORMAT ( [Ending AUM] / 1e9, "$#,0.00" ) & " billion"
+			        & IF (
+			            ISBLANK ( yoy ),
+			            ".",
+			            ", " & IF ( yoy >= 0, "up ", "down " ) & FORMAT ( ABS ( yoy ), "0.00%" ) & " from "
+			                & FORMAT ( [Ending AUM LY] / 1e9, "$#,0.00" ) & " billion a year earlier."
+			        )
+		displayFolder: Alt Text
+		lineageTag: c1e2b8ef-7f88-40f7-a42c-f44f40ddcbf2
+
+	measure 'Alt Net Flows Card' =
+			"Card: Net flows (deposits minus withdrawals) in " & [Selected Year Label] & " are "
+			    & FORMAT ( [Net Flows] / 1e6, "$#,0.0" ) & " million"
+			    & IF ( ISBLANK ( [AUM Change] ), ".", ", " & [Net Flows Comparison] & "." )
+		displayFolder: Alt Text
+		lineageTag: 8a5d518d-179a-453e-93c3-f7d16547ae2c
+
+	measure 'Alt Market Change Card' =
+			"Card: Market change in " & [Selected Year Label] & " is " & FORMAT ( [Market Change] / 1e9, "$#,0.00" ) & " billion"
+			    & IF ( ISBLANK ( [AUM Change] ), ".", ", " & [Market Change Comparison] & "." )
+			    & " Market change is the AUM change not explained by net flows, so it includes fees and other cash effects as well as investment performance."
+		displayFolder: Alt Text
+		lineageTag: c0fbd078-d228-4b68-8fa9-9b441a138ae4
+
+	measure 'Alt Organic Growth Card' =
+			VAR y = SELECTEDVALUE ( dim_date[year] )
+			RETURN
+			    "Card: Organic growth rate in " & [Selected Year Label] & " is " & FORMAT ( [Organic Growth Rate], "0.00%" )
+			        & IF ( ISBLANK ( y ), ".", ": new money as a share of Dec " & FORMAT ( y - 1, "0" ) & " AUM." )
+		displayFolder: Alt Text
+		lineageTag: 3bf3d899-7326-43d6-9aa2-0a3334e49c1e
+
+	measure 'Alt Firm Split' =
+			"Bar chart for " & [Selected Year Label] & ": market change " & FORMAT ( [Market Change] / 1e6, "$#,0" )
+			    & "M and net flows " & FORMAT ( [Net Flows] / 1e6, "$#,0" ) & "M. " & [Firm Split Title] & "."
+		displayFolder: Alt Text
+		lineageTag: 59088035-5a6a-4f52-b80f-a41011c2ec3c
+
+	measure 'Alt Tier Split' =
+			"Bar chart of net flows and market change by client tier for " & [Selected Year Label] & ", sorted by market change: "
+			    & CONCATENATEX (
+			        VALUES ( dim_client[client_tier] ),
+			        dim_client[client_tier] & " market change " & FORMAT ( [Market Change] / 1e6, "$#,0" )
+			            & "M, net flows " & FORMAT ( [Net Flows] / 1e6, "$#,0" ) & "M",
+			        "; ",
+			        [Market Change], DESC
+			    ) & ". " & [Tier Split Title] & "."
+		displayFolder: Alt Text
+		lineageTag: 69848f54-0d94-4e44-938a-7481fcca9b9a
+
+	measure 'Alt Region Split' =
+			"Bar chart of net flows and market change by advisor region for " & [Selected Year Label] & ", sorted by market change: "
+			    & CONCATENATEX (
+			        VALUES ( dim_advisor[region] ),
+			        dim_advisor[region] & " market change " & FORMAT ( [Market Change] / 1e6, "$#,0" )
+			            & "M, net flows " & FORMAT ( [Net Flows] / 1e6, "$#,0" ) & "M",
+			        "; ",
+			        [Market Change], DESC
+			    ) & ". " & [Region Split Title] & "."
+		displayFolder: Alt Text
+		lineageTag: 83e36767-9a49-48b5-97f4-76b42bc47f7c
+
+	measure 'Alt Segment Header' = "Page subtitle: " & [Segment Subtitle]
+		displayFolder: Alt Text
+		lineageTag: 177f3387-b0b5-4f6c-9b10-947e86ff3444
+
+	measure 'Alt Segment Ending AUM' =
+			"Card: Ending AUM for " & SELECTEDVALUE ( dim_client[client_tier], "all" ) & " clients in " & [Selected Year Label]
+			    & " is " & FORMAT ( [Ending AUM] / 1e9, "$#,0.00" ) & " billion."
+		displayFolder: Alt Text
+		lineageTag: 8ee40d2d-5f44-4c22-a6d8-43e0396f0739
+
+	measure 'Alt Segment Clients' =
+			"Card: " & FORMAT ( [Ending Clients], "#,0" ) & " " & SELECTEDVALUE ( dim_client[client_tier], "" )
+			    & " clients held an account at the end of " & [Selected Year Label] & "."
+		displayFolder: Alt Text
+		lineageTag: 916fae55-7340-4c93-bc51-993bd584b027
+
+	measure 'Alt Segment Avg AUM' = "Card: Average AUM per client is " & FORMAT ( [Avg AUM per Client] / 1e6, "$#,0.00" ) & " million."
+		displayFolder: Alt Text
+		lineageTag: e985cdf3-c4dc-49e7-923c-0323de816869
+
+	measure 'Alt Segment Fee Yield' = "Card: Fee yield is " & FORMAT ( [Fee Yield (bps)], "#,0.00" ) & " basis points a year, annualized fees over average monthly AUM."
+		displayFolder: Alt Text
+		lineageTag: b83dbce6-94fd-4197-90b5-146e94660d85
+
+	measure 'Alt Segment Alpha' =
+			"Card: AUM-weighted alpha is " & FORMAT ( [AUM-Weighted Alpha], "0.00%" ) & " (" & COALESCE ( [Alpha Signal], "n/a" )
+			    & "), at the last snapshot, excluding suspect returns."
+		displayFolder: Alt Text
+		lineageTag: 916405ca-7c1e-4670-a57c-bd4913377c44
+
+	measure 'Alt Segment Trend' =
+			VAR firstSnap = CALCULATE ( MIN ( fact_portfolio_snapshot[snapshot_date] ) )
+			VAR lastSnap = CALCULATE ( MAX ( fact_portfolio_snapshot[snapshot_date] ) )
+			VAR startAUM = CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), fact_portfolio_snapshot[snapshot_date] = firstSnap )
+			VAR endAUM = CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), fact_portfolio_snapshot[snapshot_date] = lastSnap )
+			RETURN
+			    "Line chart of month-end AUM for " & SELECTEDVALUE ( dim_client[client_tier], "all" ) & " clients, from "
+			        & FORMAT ( startAUM / 1e9, "$#,0.00" ) & " billion in " & FORMAT ( firstSnap, "mmmm yyyy" ) & " to "
+			        & FORMAT ( endAUM / 1e9, "$#,0.00" ) & " billion in " & FORMAT ( lastSnap, "mmmm yyyy" ) & "."
+		displayFolder: Alt Text
+		lineageTag: 990fde4a-cf82-4f6e-a266-163e2d66ca3a
+
+	measure 'Alt Segment Top 10' =
+			VAR LastSnapshot =
+			    LASTNONBLANK ( dim_date[date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+			VAR Top1 =
+			    TOPN ( 1, VALUES ( dim_client[client_id] ), CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), LastSnapshot ), DESC )
+			VAR topId = MAXX ( Top1, dim_client[client_id] )
+			VAR topAUM = CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), LastSnapshot, Top1 )
+			VAR topName = LOOKUPVALUE ( dim_client[last_name], dim_client[client_id], topId )
+			RETURN
+			    "Table of the 10 largest " & SELECTEDVALUE ( dim_client[client_tier], "" ) & " clients by ending AUM in "
+			        & [Selected Year Label] & ". The largest, client " & topId & " (" & topName & "), holds "
+			        & FORMAT ( topAUM, "$#,0" ) & "; the ten together hold " & FORMAT ( [Top 10 Client Share], "0.00%" )
+			        & " of the segment's AUM."
+		displayFolder: Alt Text
+		lineageTag: 8603a655-623c-4de9-987d-965fdb52c710
+
+	measure 'Segment Trend Title' =
+			VAR tier = SELECTEDVALUE ( dim_client[client_tier], "All" )
+			VAR chg = [AUM Change]
+			RETURN
+			    IF (
+			        ISBLANK ( chg ),
+			        "Month-end AUM for the segment",
+			        tier & " AUM " & IF ( chg >= 0, "rose ", "fell " ) & FORMAT ( ABS ( chg ) / 1e9, "$#,0.00" ) & "bn in "
+			            & [Selected Year Label] & ": " & FORMAT ( [Market Change] / 1e9, "$#,0.00" ) & "bn from markets, "
+			            & FORMAT ( [Net Flows] / 1e6, "$#,0.0" ) & "M net flows"
+			    )
+		displayFolder: Display
+		lineageTag: 28bc0deb-4272-45e2-a271-04c0657eb11b
+
+	measure 'Top 10 Title' =
+			VAR tier = SELECTEDVALUE ( dim_client[client_tier] )
+			RETURN
+			    "Top 10 " & IF ( ISBLANK ( tier ), "", tier & " " ) & "clients hold " & FORMAT ( [Top 10 Client Share], "0.00%" )
+			        & " of the segment's AUM"
+		displayFolder: Display
+		lineageTag: aada61ec-b560-46c5-a875-1e895dbfc380
+
+	column Column
+		isHidden
+		formatString: 0
+		lineageTag: 91fe6a45-fdcd-4460-a93e-bd7b559a6229
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Column]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = Row("Column", BLANK())
+
+	annotation PBI_Id = 26a9f61df7d64249a6a95b3a22c8619a
+
+	annotation 436ba87b-9c83-4389-a31b-ebd06a36be98 = {"Expression":""}
+

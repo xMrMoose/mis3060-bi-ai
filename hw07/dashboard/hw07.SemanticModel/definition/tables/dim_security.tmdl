@@ -1,0 +1,86 @@
+table dim_security
+	lineageTag: e7fbf2fc-bc20-445d-b8e4-925fac11625f
+
+	column security_id
+		dataType: int64
+		formatString: 0
+		lineageTag: acd54eb0-d93f-4267-99cd-ab4e6ae7afe7
+		summarizeBy: none
+		sourceColumn: security_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ticker
+		dataType: string
+		lineageTag: a5ce0614-c1a5-4476-8abf-f7635f8f7419
+		summarizeBy: none
+		sourceColumn: ticker
+
+		annotation SummarizationSetBy = Automatic
+
+	column name
+		dataType: string
+		lineageTag: 49b91db0-a5d8-4fef-98d8-fff0d72060fc
+		summarizeBy: none
+		sourceColumn: name
+
+		annotation SummarizationSetBy = Automatic
+
+	column asset_class
+		dataType: string
+		lineageTag: e9d41c2a-a6b2-490a-9bc3-b61c04505e47
+		summarizeBy: none
+		sourceColumn: asset_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column sector
+		dataType: string
+		lineageTag: a7fc978f-18d5-418d-804c-26b28a01a1f3
+		summarizeBy: none
+		sourceColumn: sector
+
+		annotation SummarizationSetBy = Automatic
+
+	column benchmark_id
+		dataType: int64
+		formatString: 0
+		lineageTag: a7f9a5f8-0905-48f6-b5b2-f77f1299c2de
+		summarizeBy: none
+		sourceColumn: benchmark_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_etf
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 291b7aa3-e866-4965-ba0a-8e84d5d7f5c1
+		summarizeBy: none
+		sourceColumn: is_etf
+
+		annotation SummarizationSetBy = Automatic
+
+	column expense_ratio_bps
+		dataType: int64
+		formatString: 0
+		lineageTag: 34623055-7f57-4e3f-96c7-d0ba80c42139
+		summarizeBy: sum
+		sourceColumn: expense_ratio_bps
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_security = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\dim_security.csv"),[Delimiter=",", Columns=8, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"security_id", Int64.Type}, {"ticker", type text}, {"name", type text}, {"asset_class", type text}, {"sector", type text}, {"benchmark_id", Int64.Type}, {"is_etf", type logical}, {"expense_ratio_bps", Int64.Type}}),
+				    #"Merged Queries" = Table.NestedJoin(#"Changed Type", {"benchmark_id"}, dim_benchmark, {"benchmark_id"}, "dim_benchmark", JoinKind.LeftOuter)
+				in
+				    #"Merged Queries"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

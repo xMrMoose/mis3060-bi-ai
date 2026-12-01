@@ -1,0 +1,109 @@
+table fact_transactions
+	lineageTag: a4ac2403-156b-4240-91cf-3a06a58e0569
+
+	column txn_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2f7ea2b4-6768-4161-a8c0-1ff06d03f9cb
+		summarizeBy: sum
+		sourceColumn: txn_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column client_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b863a86-6bbf-41a4-b1f6-533e858c694e
+		summarizeBy: none
+		sourceColumn: client_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column advisor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 16fc4d7b-9222-4b11-b068-228200520665
+		summarizeBy: none
+		sourceColumn: advisor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column security_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 85f28aff-5c5f-4a6a-a4fa-0e6794b6b9ce
+		summarizeBy: none
+		sourceColumn: security_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column txn_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: b47a7170-a39f-4971-a86e-3037defbec11
+		summarizeBy: none
+		sourceColumn: txn_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column txn_type
+		dataType: string
+		lineageTag: 264bc7f5-1755-4496-bf11-3f3b8ef7376e
+		summarizeBy: none
+		sourceColumn: txn_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column shares
+		dataType: double
+		lineageTag: 13e85051-1046-4c2f-ac23-af28ec218155
+		summarizeBy: sum
+		sourceColumn: shares
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column price
+		dataType: double
+		lineageTag: 4e273108-5ee6-4c7e-a30a-1e56d1f48c4d
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column amount
+		dataType: double
+		lineageTag: 3011ecc8-8591-4325-9a8f-fa8b7d5f94da
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_post_departure_txn
+		dataType: int64
+		formatString: 0
+		lineageTag: 5fbb37d0-b864-4197-b6c4-f0e000d6a831
+		summarizeBy: sum
+		sourceColumn: is_post_departure_txn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_transactions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\fact_transactions.csv"),[Delimiter=",", Columns=10, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"txn_id", Int64.Type}, {"client_id", Int64.Type}, {"advisor_id", Int64.Type}, {"security_id", Int64.Type}, {"txn_date", type date}, {"txn_type", type text}, {"shares", type number}, {"price", type number}, {"amount", type number}, {"is_post_departure_txn", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

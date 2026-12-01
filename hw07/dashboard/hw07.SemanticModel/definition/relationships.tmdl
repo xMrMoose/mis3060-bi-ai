@@ -1,0 +1,53 @@
+relationship AutoDetected_47d2c78f-3915-4351-b30d-fc5f654a65f4
+	fromColumn: fact_transactions.advisor_id
+	toColumn: dim_advisor.advisor_id
+
+relationship AutoDetected_515f758c-a4c4-4e3e-8414-fe1239270ac5
+	fromColumn: fact_portfolio_snapshot.advisor_id
+	toColumn: dim_advisor.advisor_id
+
+relationship AutoDetected_13cb45f8-9f1d-42c6-9326-a4402ef86ceb
+	fromColumn: fact_fees.advisor_id
+	toColumn: dim_advisor.advisor_id
+
+relationship AutoDetected_27290db9-48a2-4230-a18e-ac5fca16ab64
+	fromColumn: fact_portfolio_snapshot.benchmark_id
+	toColumn: dim_benchmark.benchmark_id
+
+relationship AutoDetected_080dc0c9-a847-4102-8fe6-5527ad4e80b2
+	fromColumn: fact_transactions.client_id
+	toColumn: dim_client.client_id
+
+relationship AutoDetected_8da07bbb-379a-44b4-8620-2cb9df480b79
+	fromColumn: fact_portfolio_snapshot.client_id
+	toColumn: dim_client.client_id
+
+relationship AutoDetected_6b7ee019-ebcc-4ab0-a5f6-23016186f549
+	fromColumn: fact_fees.client_id
+	toColumn: dim_client.client_id
+
+relationship AutoDetected_2f815d05-ddf4-42b9-bf11-303f56a168d6
+	fromColumn: fact_transactions.security_id
+	toColumn: dim_security.security_id
+
+relationship AutoDetected_031cb484-3962-4004-9c23-08d705a8563e
+	fromColumn: dim_security.benchmark_id
+	toColumn: dim_benchmark.benchmark_id
+
+relationship fbd94a81-c893-0c31-c79a-9a0f84f664a0
+	fromColumn: fact_fees.fee_date
+	toColumn: dim_date.date
+
+relationship aa81e5e4-13d7-2473-c80b-1050d4fb268e
+	fromColumn: fact_portfolio_snapshot.snapshot_date
+	toColumn: dim_date.date
+
+relationship 6deec966-5197-f019-8717-87cd3326e62d
+	fromColumn: fact_transactions.txn_date
+	toColumn: dim_date.date
+
+relationship ef7ad35f-1d16-cec6-ccbf-cb710d464ae4
+	isActive: false
+	fromColumn: dim_client.client_since
+	toColumn: dim_date.date
+

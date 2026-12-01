@@ -1,0 +1,149 @@
+table fact_portfolio_snapshot
+	lineageTag: 21d61f92-199f-40bd-b6c4-95a2fb307ff4
+
+	column snapshot_id
+		dataType: int64
+		formatString: 0
+		lineageTag: f94517bf-5c0a-49d4-825a-d793e26dbc79
+		summarizeBy: sum
+		sourceColumn: snapshot_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column client_id
+		dataType: int64
+		formatString: 0
+		lineageTag: c6819015-a8b6-4313-9f13-1bd7d5d980ac
+		summarizeBy: none
+		sourceColumn: client_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column advisor_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5c8a58e2-8c8f-44b5-959e-05461d5fb82c
+		summarizeBy: none
+		sourceColumn: advisor_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column benchmark_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 8c2a598b-f866-4881-8736-0375bfa16d1c
+		summarizeBy: none
+		sourceColumn: benchmark_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d8b52da9-2ccc-4c07-bf72-829cafbaec4e
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 3df99dd0-b72d-48e6-9435-e307590fdfbf
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: ab0b26c7-c5de-49a6-a4a0-ef22400fa2a8
+		summarizeBy: sum
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column aum
+		dataType: double
+		lineageTag: be8a635b-1197-400f-827b-fbac1e756a02
+		summarizeBy: sum
+		sourceColumn: aum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column return_ytd
+		dataType: double
+		lineageTag: b7ae1105-4ff4-476e-b713-4a741ac66bce
+		summarizeBy: sum
+		sourceColumn: return_ytd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column benchmark_return_ytd
+		dataType: double
+		lineageTag: 2b8fb6ae-86e6-43b7-bab0-ef1b342b9b97
+		summarizeBy: sum
+		sourceColumn: benchmark_return_ytd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column active_alpha_ytd
+		dataType: double
+		lineageTag: 4570bf12-2262-4aa6-bad0-c2930db8ae8b
+		summarizeBy: sum
+		sourceColumn: active_alpha_ytd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cash_pct
+		dataType: double
+		lineageTag: 21f37617-1e7c-4e6a-b52f-1e479c9ce7ab
+		summarizeBy: sum
+		sourceColumn: cash_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column account_type
+		dataType: string
+		lineageTag: db2f6a63-b394-47d0-a0de-53430821f703
+		summarizeBy: none
+		sourceColumn: account_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_return_suspect
+		dataType: int64
+		formatString: 0
+		lineageTag: 41a97754-15fe-4baa-ba1f-b05ea9a77da8
+		summarizeBy: sum
+		sourceColumn: is_return_suspect
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_portfolio_snapshot = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("E:\OneDrive - Villanova University\MIS3060 Business Intelligence with AI\Datasets\Wildcat Capital Clean\fact_portfolio_snapshot.csv"),[Delimiter=",", Columns=14, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"snapshot_id", Int64.Type}, {"client_id", Int64.Type}, {"advisor_id", Int64.Type}, {"benchmark_id", Int64.Type}, {"snapshot_date", type date}, {"year", Int64.Type}, {"month", Int64.Type}, {"aum", type number}, {"return_ytd", type number}, {"benchmark_return_ytd", type number}, {"active_alpha_ytd", type number}, {"cash_pct", type number}, {"account_type", type text}, {"is_return_suspect", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
