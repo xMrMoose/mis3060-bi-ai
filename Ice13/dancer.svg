@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="96" height="128" role="img" aria-label="Dancing figure">
+<!--
+  Wildcat dancer: a jointed figure animated with CSS only.
+
+  Timing is built on a 120 BPM beat (0.5s):
+    groove   0.5s  squash on every downbeat, stretch on the upbeat (feet stay planted)
+    sway     1.0s  hips/upper body rock side to side; legs shift weight in sync
+    head     1.0s  counter-tilts to stay level, 0.12s behind the body (follow-through)
+    arms     2.0s  alternating "disco point": a snappy hit up, a fluid swing down
+    elbows   2.0s  same move as the shoulder, 0.06s behind it (drag)
+  All loops divide 2s evenly, so the whole phrase repeats seamlessly.
+-->
+<style>
+:root { --wd-hit: cubic-bezier(0.77, 0, 0.175, 1); color: #31333F; }
+@media (prefers-color-scheme: dark) { :root { color: #FAFAFA; } }
+* { transform-box: view-box; }
+line { stroke: currentColor; stroke-width: 7; stroke-linecap: round; }
+.wd-torso { fill: #118DFF; }
+.wd-skull { fill: currentColor; }
+.wd-shadow { fill: currentColor; opacity: 0.2; }
+
+/* Whole body: squash and stretch from the feet */
+.wd-groove { transform-origin: 60px 150px; animation: wd-groove 0.5s ease-in-out infinite; }
+@keyframes wd-groove {
+  0%, 100% { transform: scale(1.04, 0.95); }
+  50%      { transform: scale(0.98, 1.03); }
+}
+
+/* Contact shadow shrinks and fades as the body rises */
+.wd-shadow { transform-origin: 60px 152px; animation: wd-shadow 0.5s ease-in-out infinite; }
+@keyframes wd-shadow {
+  0%, 100% { transform: scaleX(1);    opacity: 0.22; }
+  50%      { transform: scaleX(0.86); opacity: 0.12; }
+}
+
+/* Upper body rocks around the hips */
+.wd-upper { transform-origin: 60px 96px; animation: wd-sway 1s ease-in-out infinite; }
+@keyframes wd-sway {
+  0%, 100% { transform: translateX(-3px) rotate(-6deg); }
+  50%      { transform: translateX(3px)  rotate(6deg); }
+}
+
+/* Head counter-tilts and trails the body by 0.12s */
+.wd-head { transform-origin: 60px 58px; animation: wd-head 1s ease-in-out -0.88s infinite; }
+@keyframes wd-head {
+  0%, 100% { transform: rotate(5deg); }
+  50%      { transform: rotate(-7deg); }
+}
+
+/* Legs: weight on one leg while the other knee bends, then switch */
+.wd-thigh-l { transform-origin: 55px 96px;  animation: wd-thigh-l 1s ease-in-out infinite; }
+.wd-shin-l  { transform-origin: 55px 120px; animation: wd-shin-l  1s ease-in-out infinite; }
+.wd-thigh-r { transform-origin: 65px 96px;  animation: wd-thigh-r 1s ease-in-out -0.5s infinite; }
+.wd-shin-r  { transform-origin: 65px 120px; animation: wd-shin-r  1s ease-in-out -0.5s infinite; }
+@keyframes wd-thigh-l { 0%, 100% { transform: rotate(3deg); }  50% { transform: rotate(-12deg); } }
+@keyframes wd-shin-l  { 0%, 100% { transform: rotate(0deg); }  50% { transform: rotate(24deg); } }
+@keyframes wd-thigh-r { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(12deg); } }
+@keyframes wd-shin-r  { 0%, 100% { transform: rotate(0deg); }  50% { transform: rotate(-24deg); } }
+
+/* Arms: right arm leads, left arm mirrors one bar (1s) later.
+   Only the swing UP is a hard hit; everything else flows. */
+.wd-shoulder-r { transform-origin: 68px 66px; animation: wd-shoulder-r 2s infinite; }
+.wd-elbow-r    { transform-origin: 68px 86px; animation: wd-elbow-r    2s -1.94s infinite; }
+.wd-shoulder-l { transform-origin: 52px 66px; animation: wd-shoulder-l 2s -1s infinite; }
+.wd-elbow-l    { transform-origin: 52px 86px; animation: wd-elbow-l    2s -0.94s infinite; }
+
+@keyframes wd-shoulder-r {
+  0%, 100% { transform: rotate(25deg);   animation-timing-function: var(--wd-hit); }
+  25%      { transform: rotate(-155deg); animation-timing-function: ease-in-out; }
+  45%      { transform: rotate(-145deg); animation-timing-function: ease-in-out; }
+  70%      { transform: rotate(-30deg);  animation-timing-function: ease-in-out; }
+}
+@keyframes wd-elbow-r {
+  0%, 100% { transform: rotate(70deg); animation-timing-function: var(--wd-hit); }
+  25%      { transform: rotate(0deg);  animation-timing-function: ease-in-out; }
+  45%      { transform: rotate(8deg);  animation-timing-function: ease-in-out; }
+  70%      { transform: rotate(40deg); animation-timing-function: ease-in-out; }
+}
+@keyframes wd-shoulder-l {
+  0%, 100% { transform: rotate(-25deg); animation-timing-function: var(--wd-hit); }
+  25%      { transform: rotate(155deg); animation-timing-function: ease-in-out; }
+  45%      { transform: rotate(145deg); animation-timing-function: ease-in-out; }
+  70%      { transform: rotate(30deg);  animation-timing-function: ease-in-out; }
+}
+@keyframes wd-elbow-l {
+  0%, 100% { transform: rotate(-70deg); animation-timing-function: var(--wd-hit); }
+  25%      { transform: rotate(0deg);   animation-timing-function: ease-in-out; }
+  45%      { transform: rotate(-8deg);  animation-timing-function: ease-in-out; }
+  70%      { transform: rotate(-40deg); animation-timing-function: ease-in-out; }
+}
+
+/* Reduced motion: hold a still pose instead of dancing */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+</style>
+    <ellipse class="wd-shadow" cx="60" cy="152" rx="22" ry="4"/>
+    <g class="wd-groove">
+      <!-- legs -->
+      <g class="wd-thigh-l">
+        <line x1="55" y1="96" x2="55" y2="120"/>
+        <g class="wd-shin-l">
+          <line x1="55" y1="120" x2="55" y2="144"/>
+          <line x1="55" y1="144" x2="47" y2="146"/>
+        </g>
+      </g>
+      <g class="wd-thigh-r">
+        <line x1="65" y1="96" x2="65" y2="120"/>
+        <g class="wd-shin-r">
+          <line x1="65" y1="120" x2="65" y2="144"/>
+          <line x1="65" y1="144" x2="73" y2="146"/>
+        </g>
+      </g>
+      <!-- upper body -->
+      <g class="wd-upper">
+        <g class="wd-shoulder-l">
+          <line x1="52" y1="66" x2="52" y2="86"/>
+          <g class="wd-elbow-l"><line x1="52" y1="86" x2="52" y2="104"/></g>
+        </g>
+        <rect class="wd-torso" x="49" y="58" width="22" height="42" rx="11"/>
+        <g class="wd-head">
+          <line x1="60" y1="60" x2="60" y2="54"/>
+          <circle class="wd-skull" cx="60" cy="44" r="11"/>
+        </g>
+        <g class="wd-shoulder-r">
+          <line x1="68" y1="66" x2="68" y2="86"/>
+          <g class="wd-elbow-r"><line x1="68" y1="86" x2="68" y2="104"/></g>
+        </g>
+      </g>
+    </g>
+  
+</svg>
