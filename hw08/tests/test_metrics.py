@@ -104,6 +104,18 @@ def test_segment_region_northeast_2024(monthly):
     assert g["net_flows"] == pytest.approx(32_200_393.44, abs=CENT)
 
 
+def test_summary_segment_claims_2024(monthly):
+    """The About-page summary's segment claims: UHNW 78% of market change, Retail most new money, 6 / 2 flagged advisors."""
+    by_tier = m.growth_split_by(monthly, 2024, "client_tier").set_index("client_tier")
+    uhnw_share = by_tier.loc["UHNW", "market_change"] / by_tier["market_change"].sum()
+    assert round(uhnw_share, 2) == 0.78                                                  # A7 tier chart title
+    assert by_tier["net_flows"].idxmax() == "Retail"
+    assert by_tier.loc["Retail", "net_flows"] == pytest.approx(44_184_047.61, abs=CENT)  # A7
+    card = m.advisor_scorecard(year_rows(monthly, 2024))
+    assert (card["flag"] == "Above firm").sum() == 6    # pinned: the Advisor Explorer heading for 2024
+    assert (card["flag"] == "Below firm").sum() == 2
+
+
 def test_segments_add_up_to_the_firm(monthly):
     """Balances and flows split by tier add back to the firm within one year; so do the advisor scorecard's balances."""
     by_tier = m.growth_split_by(monthly, 2024, "client_tier")

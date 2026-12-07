@@ -84,5 +84,47 @@ st.markdown(
 """
 )
 
-st.header("Summary for the managing director")
-st.info("The audited, AI-assisted 2024 summary is added in Part F.", icon=":material/edit_note:")
+st.header("2024 summary for the managing director")
+st.caption(
+    ":material/verified: **AI-assisted and audited.** Drafted by Claude Code from the verified 2024 numbers "
+    "only (prompt and unedited draft: `claude/summary_draft.md`), then edited to be shorter and to name the "
+    "page where each number appears. Every number is traced below to its metric function and to a test or "
+    "reconciliation row. The text is static: it reflects 2024 at the default filters, not the sidebar."
+)
+
+# Static text (no live API call). Edited from Claude's 138-word draft; 127 words.
+SUMMARY = (
+    "**2024 growth came from markets, not new money.** Ending AUM rose \\$2.08B (+19.58%) to \\$12.73B. "
+    "Market change supplied \\$2.01B, or 96.3% of the gain; net flows added only \\$77.5M, an organic growth "
+    "rate of 0.73% (all on *Growth Overview*). UHNW clients drove 78% of market change, the Northeast led the "
+    "regions with \\$703.1M, and Retail brought in the most new money, \\$44.2M (*Growth Overview*, tier and "
+    "region charts). On pricing, the firm's effective fee rate was 45.53 bps; 6 of 25 advisors charge more "
+    "than 2 bps above it and 2 more than 2 bps below (*Advisor Explorer*). Market change includes fees and "
+    "other cash effects, so it is not an investment return (*About*). With growth this dependent on markets, "
+    "new money should be the 2025 priority."
+)
+with st.container(border=True):
+    st.markdown(SUMMARY)
+
+st.subheader("Audit: where each number comes from")
+st.markdown(
+    """
+"README row" means the *App check* table in `README.md`, which matches the on-screen number to the
+Assignment 6 value and to the Assignment 7 Power BI report.
+
+| Number in the summary | Where on screen | Metric function | Test (`tests/test_metrics.py`) or reconciliation row |
+|---|---|---|---|
+| \\$12.73B Ending AUM | Growth Overview, card | `ending_aum` | `test_2024_firm_kpis`; README row 1 (A6 and A7: \\$12,729,572,078.86) |
+| \\$2.08B AUM gain | Growth Overview, headline | `growth_split` → `aum_change` | `test_2024_growth_split` (Ending AUM − Ending AUM LY \\$10,644,971,737.00) |
+| +19.58% | Growth Overview, Ending AUM card delta | `growth_split` → `aum_yoy_pct` | `test_2024_growth_split`; README row 2 |
+| \\$2.01B market change | Growth Overview, card and bridge | `growth_split` → `market_change` | `test_2024_growth_split`; README row 4 (\\$2,007,087,286.60) |
+| 96.3% of the gain | Growth Overview, Market Change card | `growth_split` → `market_change_share` | `test_2024_growth_split` (0.962816; A7 export) |
+| \\$77.5M net flows | Growth Overview, card | `net_flows` | `test_2024_firm_kpis` (\\$77,513,055.26) |
+| 0.73% organic growth | Growth Overview, card | `growth_split` → `organic_growth_rate` | `test_2024_growth_split`; README row 3 |
+| UHNW 78% of market change | Growth Overview, tier chart title | `growth_split_by(…, "client_tier")` | `test_summary_segment_claims_2024`; UHNW \\$1,572,474,887.34 in `test_segment_uhnw_2024_matches_segment_detail` |
+| Northeast \\$703.1M | Growth Overview, region chart | `growth_split_by(…, "region")` | `test_segment_region_northeast_2024` (\\$703,081,496.10) |
+| Retail \\$44.2M new money | Growth Overview, tier chart title | `growth_split_by(…, "client_tier")` | `test_summary_segment_claims_2024` (\\$44,184,047.61; A7 export) |
+| 45.53 bps effective fee rate | Advisor Explorer, heading | `effective_fee_rate_bps` | `test_2024_firm_kpis` (A6 design question b: 45.5323) |
+| 6 above / 2 below, of 25 advisors | Advisor Explorer, heading and scorecard | `advisor_scorecard`, `fee_flag` | `test_summary_segment_claims_2024`; 25 advisors in `test_segments_add_up_to_the_firm` |
+"""
+)

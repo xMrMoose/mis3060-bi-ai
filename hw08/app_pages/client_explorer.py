@@ -24,7 +24,9 @@ last_month = year_rows["month"].max()
 current = year_rows[year_rows["month"] == last_month]
 
 # ---- Page filters ----
-profiles = sorted(current["risk_profile"].unique())
+# Options from every profile in the data, not just the current selection: options that shrink with
+# the sidebar would never come back when it widens again (Claude Code review finding).
+profiles = sorted(st.session_state["clients"]["risk_profile"].unique())
 chosen_profiles = st.multiselect("Risk profile", profiles, default=profiles, key="risk_profiles")
 f2, f3 = st.columns([3, 1])
 low, high = f2.select_slider("Ending AUM", options=LABELS, value=(LABELS[0], LABELS[-1]), key="aum_band",
@@ -110,8 +112,11 @@ alpha = latest["active_alpha_ytd"]
 benchmark = latest["benchmark"]
 suspect_months = int(rows["is_return_suspect"].sum())
 
-verb = "beat" if alpha >= 0 else "trailed"
-st.subheader(f"{latest['client']} {verb} the {benchmark} by {pct(abs(alpha))} in {year}, year to date")
+if alpha == 0:
+    st.subheader(f"{latest['client']} matched the {benchmark} in {year}, year to date")
+else:
+    verb = "beat" if alpha > 0 else "trailed"
+    st.subheader(f"{latest['client']} {verb} the {benchmark} by {pct(abs(alpha))} in {year}, year to date")
 st.caption(f"{latest['client_tier']} · {latest['risk_profile']} · Advisor: {latest['advisor']} ({latest['region']})")
 
 d1, d2, d3, d4 = st.columns(4)

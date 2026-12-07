@@ -116,23 +116,48 @@ def headline(g, year, scope):
     if pd.isna(change):
         return (f"{year} is the first year in the data, so there is no prior year to split "
                 f"growth into new money and markets")
-    if change >= 0 and g["market_change_share"] >= 0.5:
-        return (f"Markets, not new money, drove {year} growth for {scope}: market change was "
-                f"{g['market_change_share']:.0%} of the {money(change)} AUM gain")
-    if change >= 0:
+    flows, market = g["net_flows"], g["market_change"]
+    # Shares are shown only for a gain both parts added to. A share of a gain one part pulled
+    # against reads as nonsense (e.g. "net flows were 9112% of the gain"), so use dollars then.
+    if change > 0 and flows >= 0 and market >= 0:
+        if g["market_change_share"] >= 0.5:
+            return (f"Markets, not new money, drove {year} growth for {scope}: market change was "
+                    f"{g['market_change_share']:.0%} of the {money(change)} AUM gain")
         return (f"New money drove {year} growth for {scope}: net flows were "
                 f"{g['net_flows_share']:.0%} of the {money(change)} AUM gain")
-    return (f"AUM fell {money(-change)} for {scope} in {year}: market change of "
-            f"{money(g['market_change'])} outweighed net flows of {money(g['net_flows'])}")
+    if change > 0 and market < 0:
+        return (f"New money drove {year} growth for {scope}: net flows of {money(flows)} "
+                f"outweighed market change of {money(market)}")
+    if change > 0:
+        return (f"Markets drove {year} growth for {scope}: market change of {money(market)} "
+                f"outweighed net outflows of {money(flows)}")
+    if change == 0:
+        return f"AUM was flat for {scope} in {year}"
+    if market < 0 and flows < 0:
+        return (f"AUM fell {money(-change)} for {scope} in {year}: both markets ({money(market)}) "
+                f"and net flows ({money(flows)}) took money off")
+    if market < 0:
+        return (f"AUM fell {money(-change)} for {scope} in {year}: market change of "
+                f"{money(market)} outweighed net flows of {money(flows)}")
+    return (f"AUM fell {money(-change)} for {scope} in {year}: net outflows of {money(flows)} "
+            f"outweighed market change of {money(market)}")
+
+
+def _times(ratio):
+    """'26x' for large ratios, '1.4x' below 10, so a ratio near 1 never reads as '1x'."""
+    return f"{ratio:.0f}x" if ratio >= 10 else f"{ratio:.1f}x"
 
 
 def bridge_title(g, year):
     """Title for the flows-vs-market bridge, e.g. 'Market change was 26x net flows in 2024'."""
     flows, market = g["net_flows"], g["market_change"]
     if flows > 0 and market > 0:
+        if max(market, flows) / min(market, flows) < 1.1:
+            return (f"Market change ({money(market)}) and net flows ({money(flows)}) were about "
+                    f"equal in {year}")
         if market >= flows:
-            return f"Market change was {market / flows:.0f}x net flows in {year}"
-        return f"Net flows were {flows / market:.0f}x market change in {year}"
+            return f"Market change was {_times(market / flows)} net flows in {year}"
+        return f"Net flows were {_times(flows / market)} market change in {year}"
     if market < 0:
         return (f"Markets took {money(-market)} off AUM in {year}, while net flows "
                 f"{'added' if flows >= 0 else 'removed'} {money(abs(flows))}")
@@ -145,16 +170,24 @@ def segment_title(split, by):
         row = split.iloc[0]
         return (f"{row[by]}: {money(row['market_change'])} market change, "
                 f"{money(row['net_flows'])} net flows")
-    top_flows = split.loc[split["net_flows"].idxmax()]
-    total_market = split["market_change"].sum()
-    if total_market > 0:
-        top_market = split.loc[split["market_change"].idxmax()]
-        first = f"{top_market[by]} drove {top_market['market_change'] / total_market:.0%} of market change"
-        if top_market[by] == top_flows[by]:
-            return f"{first} and brought in the most new money ({money(top_flows['net_flows'])})"
+    label = by.replace("client_", "").replace("_", " ")
+    market = split["market_change"]
+    if (market >= 0).all() and market.sum() > 0:
+        # A share of the total only makes sense when no segment pulls the total down.
+        lead = split.loc[market.idxmax()]
+        first = f"{lead[by]} drove {lead['market_change'] / market.sum():.0%} of market change"
+    elif (market > 0).any():
+        lead = split.loc[market.idxmax()]
+        first = f"{lead[by]} led market change ({money(lead['market_change'])})"
     else:
-        low = split.loc[split["market_change"].idxmin()]
-        first = f"{low[by]} lost the most to markets ({money(low['market_change'])})"
+        lead = split.loc[market.idxmin()]
+        first = f"{lead[by]} lost the most to markets ({money(lead['market_change'])})"
+
+    top_flows = split.loc[split["net_flows"].idxmax()]
+    if top_flows["net_flows"] <= 0:
+        return f"{first}; net flows were negative in every {label}"
+    if top_flows[by] == lead[by]:
+        return f"{first} and brought in the most new money ({money(top_flows['net_flows'])})"
     return f"{first}; {top_flows[by]} brought in the most new money ({money(top_flows['net_flows'])})"
 
 

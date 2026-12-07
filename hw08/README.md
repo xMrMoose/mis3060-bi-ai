@@ -45,13 +45,13 @@ hw08/
 │   ├── data.py             ← load_tables(), build_monthly() (4,500 rows), client_snapshots()
 │   ├── metrics.py          ← KPI functions, no Streamlit
 │   └── ui.py               ← shared page helpers: filter caption, empty states, insight titles, Plotly charts
-├── tests/test_metrics.py   ← 13 pytest tests against the Assignment 6 / 7 values
+├── tests/test_metrics.py   ← 14 pytest tests against the Assignment 6 / 7 values
 ├── conftest.py             ← empty: lets pytest import wildcat/
 ├── data/wildcat/           ← the six Wildcat Capital Clean CSVs (identical to hw06/data/clean/)
 ├── design/                 ← Assignment 7 page screenshots, side-by-side image, README (points to the map in spec.md)
 ├── screenshots/            ← one screenshot per app page, 2024 default filters
 ├── .streamlit/config.toml  ← theme (a copy sits at the repo root for Community Cloud)
-├── requirements.txt        ← streamlit>=1.50, pandas>=2.0, plotly>=5.20
+├── requirements.txt        ← streamlit>=1.68, pandas>=2.0, plotly>=5.20 (1.68: see review finding 1)
 ├── .gitignore              ← .venv/, __pycache__/
 ├── README.md, spec.md
 └── claude/ai_use_log.md    ← Part F
@@ -71,7 +71,7 @@ python -m venv .venv
 pip install -r requirements.txt
 streamlit run streamlit_app.py      # opens http://localhost:8501
 pip install pytest                  # once, for the tests only
-pytest -q                           # 13 passed
+pytest -q                           # 14 passed
 ```
 
 Run from `hw08/` so Streamlit picks up `hw08/.streamlit/config.toml`. Run from the repo root, the copy
@@ -109,7 +109,7 @@ period without visitors; the first visit wakes the app.
 
 ## Tests (Part D.1–2)
 
-`tests/test_metrics.py` has 13 `pytest` tests. They call `wildcat/metrics.py` directly, not the app,
+`tests/test_metrics.py` has 14 `pytest` tests. They call `wildcat/metrics.py` directly, not the app,
 and assert the values against:
 
 - **Assignment 6:** the verified values in `hw06/reports/measure_reconciliation.csv` and
@@ -127,6 +127,7 @@ counts and labels.
 | `test_2024_growth_split` | **Growth split:** Ending AUM LY $10,644,971,737.00, AUM YoY 19.58%, **Market Change $2,007,087,286.60**, **Organic Growth 0.73%**, and Net Flows + Market Change = the AUM change |
 | `test_segment_uhnw_2024_matches_segment_detail` | **Segment (tier):** every card on Assignment 7 Page 2 for UHNW: $9.65B, 244 clients, $39.54M per client, 36.14 bps, alpha 1.41% (*In line*), Top 10 share 8.13%. Also its split: $1.57B market change and $8.1M net flows |
 | `test_segment_region_northeast_2024` | **Segment (region):** Northeast: $4.53B Ending AUM, $703.1M market change, $32.2M net flows |
+| `test_summary_segment_claims_2024` | The About-page summary's segment claims: UHNW 78% of market change, Retail the most new money ($44,184,047.61), and 6 advisors above / 2 below the firm's fee rate. Added in Part F.3 so that every number in the summary traces to a test |
 | `test_segments_add_up_to_the_firm` | The tier splits and the advisor scorecard add back to the firm within one year |
 | `test_trap_ending_aum_is_not_the_sum_of_monthly_aum` | **Trap:** the 12 monthly balances of 2024 add up to $135.46B, the Assignment 6 "AUM (naive SUM)". Ending AUM must be $12.73B instead |
 | `test_trap_alpha_excludes_suspect_returns` | **Trap:** firm alpha is 1.45% with suspect returns excluded. Including them gives a different number |
@@ -144,7 +145,7 @@ pytest -q
 
 ```
 .............                                                            [100%]
-13 passed in 2.30s
+14 passed in 1.93s
 ```
 
 **The tests can fail.** Before trusting a suite that passed on its first run, I injected two classic
@@ -209,7 +210,43 @@ The prompts, what I kept and changed, and the errors Claude made that the checks
 
 ## Claude Code Review Findings
 
-*(Part F.2: a review of the whole `hw08/` folder, with fix / won't-fix decisions.)*
+**The review:** Claude Code's `/code-review` (high effort) on the whole `hw08/` folder, after
+deployment. It covered:
+
+- correctness of balances vs. flows;
+- caching;
+- empty states;
+- deployment readiness.
+
+To check its claims, the reviewer ran the title functions over every year × tier × region combination
+and drove the pages with Streamlit's AppTest. It also downloaded the Streamlit 1.50 wheel to see which
+arguments that version has.
+
+**What it confirmed is sound:**
+
+- No balance is summed across months.
+- Rates are recomputed from sums.
+- The data loads once through `@st.cache_data`.
+- Every empty filter stops with a warning.
+
+It reported 7 findings: 4 important and 3 nits.
+
+| # | Finding | Severity | Decision | What I did |
+|---|---|---|---|---|
+| 1 | **Deployment:** `streamlit>=1.50` allows versions without `st.metric(delta_arrow=, delta_description=)` or `alt=` on charts and tables. On 1.50 every page would crash with `TypeError` | Important | **Fix** | Raised the minimum to `streamlit>=1.68`, the version tested locally and running on Community Cloud |
+| 2 | **State:** the Client Explorer's risk-profile options came from the current selection. Narrowing the sidebar (e.g. UHNW + Midwest) dropped profiles, and widening it never brought them back: 1,164 clients instead of 2,177 | Important | **Fix** | Options now come from every profile in the data. Re-tested in AppTest: narrow, then widen, and it is back to 6 profiles and 2,177 clients |
+| 3 | **Headline:** a gain that one part pulled against was worded as a share, giving "net flows were 9112% of the $63.0K AUM gain" (2022, Retail, Midwest + West) | Important | **Fix** | Shares only when both parts are ≥ 0. Otherwise the headline is in dollars: "net flows of $5.7M outweighed market change of −$5.7M" |
+| 4 | **Segment titles:** "UHNW drove 135% of market change" when another segment's market change was negative | Important | **Fix** | Shares only when no segment is negative. Otherwise "UHNW led market change ($35.0M)" |
+| 5 | **Segment titles:** the same segment was named twice ("Northeast lost the most…; Northeast brought in the most new money"), and "brought in the most new money" appeared even when every segment's net flows were negative | Nit | **Fix** | The clauses are merged when it is one segment; all-negative flows now read "net flows were negative in every region" |
+| 6 | **Bridge title:** whole-number rounding gave "Market change was 1x net flows" for ratios up to 1.5 | Nit | **Fix** | One decimal below 10x ("1.4x"), and "about equal" when the two are within 10% |
+| 7 | **Client detail:** a client with exactly zero alpha (4 snapshots) "beat the benchmark by 0.00%" | Nit | **Fix** | Reads "matched the benchmark" at 0 |
+| **Outcome** | 7 fixed, 0 won't fix | | | All four title functions were re-run over all **1,085** filter states (5 years × 7 tier sets × 31 region sets): 0 shares outside 0–100%, 0 doubled segment names, 0 "1x" ratios. All tests and all 17 page states still pass; the 2024 default titles are unchanged |
+
+**Why findings 3–6 matter:** they are the same kind of error as the 2022 card subtitles I fixed in
+Part C ("110.8% of the year's AUM change"). That fix covered the cards but not the titles, which build
+the same shares in a different function. The page tests didn't catch it because they ran 17
+hand-picked filter states, and none of them had a gain that one part pulled against. A sweep over every
+filter state did.
 
 ## Known Limitations
 
