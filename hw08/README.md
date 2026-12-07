@@ -2,7 +2,7 @@
 
 MIS3060 Business Intelligence with AI — Weeks 13–14
 
-**App URL:** *(added at deployment, Part E)*
+**App URL:** <https://mis3060-bi-ai-59a7ac4clvwhvgaf8fedov.streamlit.app/>
 
 Assignment brief: [HW08_Streamlit_Multipage_App.md](HW08_Streamlit_Multipage_App.md) · App spec: [spec.md](spec.md)
 
@@ -91,6 +91,12 @@ The app is on **Streamlit Community Cloud**, deployed from this public repositor
 | Dependencies | `hw08/requirements.txt`. Community Cloud looks in the main file's folder first, so the course-wide `requirements.txt` at the repo root (which has no Streamlit) is not used |
 | Theme | `.streamlit/config.toml` at the **repo root**, a copy of `hw08/.streamlit/config.toml`. Community Cloud reads only the root copy |
 | Sharing | Public. The repository is public, so the app is public by default |
+| App URL | <https://mis3060-bi-ai-59a7ac4clvwhvgaf8fedov.streamlit.app/> |
+
+**After deployment:** the app opened in an incognito window. A headless Chrome with a new, empty
+profile (no Streamlit or GitHub sign-in) also loaded the Growth Overview with the 2024 defaults: $12.73B,
+$77.5M, $2.01B, 0.73%, and the theme from the root `config.toml`. Community Cloud apps sleep after a
+period without visitors; the first visit wakes the app.
 
 **Pre-deployment checks:**
 
