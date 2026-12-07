@@ -1,0 +1,11 @@
+# Wildcat Capital Insights theme. One accent: Market Change blue from Assignment 7.
+# Community Cloud reads this file only from the repository root, so a copy lives at
+# mis3060-bi-ai/.streamlit/config.toml as well (Part E).
+
+[theme]
+base = "light"
+primaryColor = "#1F5FA8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F8"
+textColor = "#1F2933"
+font = "sans-serif"
