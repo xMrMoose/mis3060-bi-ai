@@ -54,7 +54,7 @@ hw08/
 ├── requirements.txt        ← streamlit>=1.68, pandas>=2.0, plotly>=5.20 (1.68: see review finding 1)
 ├── .gitignore              ← .venv/, __pycache__/
 ├── README.md, spec.md
-└── claude/ai_use_log.md    ← Part F
+└── claude/                ← Part F: ai_use_log.md, summary_draft.md (summary prompt + unedited draft)
 ```
 
 `wildcat/ui.py` is an addition to the brief's structure. It keeps the shared Streamlit code (captions,

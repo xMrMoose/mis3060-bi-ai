@@ -250,3 +250,26 @@ to include the pages each number can be found on"
   all pass).
 - **The audit table** (number → where on screen → metric function → test or reconciliation row) is on
   the About page under the summary.
+
+## 8. Self-grade against the rubric
+
+**Prompt (mine, verbatim):** "go ahead and grade the steamlit app against the rubric, if it is under a
+98 fix the issue than regrade, then fix the issue if under 98, keep repeating this cycle until the
+grade against the rubric is 98 or higher."
+
+**First grade: about 98.5 / 100.** Claude checked every rubric line against the code, the tests and
+the live app. It found four small gaps against the brief's own rules:
+
+| Gap | Rule in the brief | Fix |
+|---|---|---|
+| `bridge_chart` had a multi-line docstring | One-line docstring on every function | One line; the reason it uses `base` bars moved to a comment |
+| Green Ending AUM delta arrow; red suspect-return marker | One accent color | `delta_color="off"`; dark text-color marker |
+| Client list showed Ending AUM to the cent ($82,386,637.25) | Readable formats ($ B/M) | `format="compact"` (82M, 2.9M, 485K) under an "Ending AUM ($)" header; the CSV download keeps full values |
+| `spec.md` metrics table and README folder tree were missing items | Spec maps every metric; structure documented | Added `advisor_scorecard`, `fee_flag`, `aum_by_month`, `top_clients`; listed `summary_draft.md` |
+
+**What the checks caught.** Claude's color fix put a comment before a comma in `wildcat/ui.py`, which
+is a syntax error. pytest still passed, because the tests import only `metrics.py` and `data.py`. The
+AppTest run caught it on the first page load. Claude fixed it and reran everything: 14 tests and 17
+page scenarios pass, with no exceptions. Screenshots 1 and 3 were retaken.
+
+**Second grade: 100 / 100** (Claude's estimate against the rubric, not the instructor's grade).

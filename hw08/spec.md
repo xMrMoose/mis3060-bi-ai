@@ -131,6 +131,10 @@ Both are built once, through `@st.cache_data` wrappers in `streamlit_app.py`. Pa
 | Ending AUM LY, AUM YoY %, Market Change, Organic Growth Rate | `growth_split(df, year)` | Balances + flows | $10,644,971,737.00 · 19.58% · $2,007,087,286.60 · 0.73% |
 | AUM-Weighted Alpha | `weighted_alpha(df)` | Last month, suspect excluded | 1.45% (UHNW: 1.41%) |
 | Alpha Signal | `alpha_signal(alpha)`: ≥ +2.00% "Outperforming", ≤ −2.00% "Lagging", else "In line" (Assignment 6 thresholds) | Label | UHNW: In line |
+| Advisor scorecard (P2 matrix) | `advisor_scorecard(df)`: ending AUM, clients, fee rate, gap vs. selection, flag; sorted by AUM | Balances + rate from sums | 25 advisors; top: Jeffery Wagner $903.5M, 42.13 bps |
+| Fee flag | `fee_flag(gap_bps)`: ≥ +2 bps "Above firm", ≤ −2 bps "Below firm", else "In line" | Label | 6 above · 17 in line · 2 below |
+| AUM trend (P1 line) | `aum_by_month(df)`: month-end AUM per month, never summed across months | Balance per month | 60 months; Dec 2024 $12.73B |
+| Top-10 client share | `top_clients(snapshots, n)`, `top_client_share(snapshots, n)` | Last month | 6.16% of firm AUM |
 | *(display)* | `money(x)`: `$12.73B`, `$77.5M`, `-$1.2M`, `n/a` for NaN | — | — |
 
 Rules every function follows:

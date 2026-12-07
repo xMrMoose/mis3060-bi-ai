@@ -38,6 +38,7 @@ c1.metric(
     "Ending AUM", money(g["ending_aum"]),
     delta=None if first_year else pct(g["aum_yoy_pct"]),
     delta_description=None if first_year else f"vs Dec {year - 1} ({money(g['ending_aum_ly'])})",
+    delta_color="off",  # gray arrow: the page keeps one accent color
     help=f"Sum of AUM on the December {year} snapshot. A balance: never added across months.",
     border=True,
 )

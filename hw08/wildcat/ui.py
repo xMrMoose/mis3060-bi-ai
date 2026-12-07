@@ -216,12 +216,9 @@ def _style(fig, height):
 
 
 def bridge_chart(g, year):
-    """Flows-vs-market bridge from $0: Net flows, then Market change on top of it, then the total AUM change.
-
-    Built from bars with a `base` rather than go.Waterfall, because go.Waterfall colors bars only by
-    direction (up/down/total). Here Net flows stays gray and Market change keeps the one accent
-    color, as in Assignment 7.
-    """
+    """Flows-vs-market bridge from $0: Net flows, then Market change on top of it, then the total AUM change."""
+    # Bars with a `base` rather than go.Waterfall, because go.Waterfall colors bars only by direction
+    # (up/down/total). Here Net flows stays gray and Market change keeps the one accent color, as in A7.
     flows, market, change = g["net_flows"], g["market_change"], g["aum_change"]
     labels = ["Net flows", "Market change", f"AUM change {year}"]
     bases = [0, flows, 0]
@@ -308,7 +305,7 @@ def return_chart(rows, benchmark):
     suspect = rows[rows["is_return_suspect"] == 1]
     if not suspect.empty:
         fig.add_scatter(x=suspect["month"], y=suspect["return_ytd"], name="Suspect return", mode="markers",
-                        marker=dict(symbol="x", size=11, color="#B42318"),
+                        marker=dict(symbol="x", size=11, color="#1F2933"),  # dark text color: keeps one accent
                         hovertemplate="%{x|%b %Y}: %{y:.2%} (flagged suspect)<extra></extra>")
     fig.update_yaxes(tickformat=".0%", zeroline=True, zerolinecolor=GREY)
     fig.update_xaxes(tickformat="%b", dtick="M1")
