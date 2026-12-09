@@ -1,0 +1,42 @@
+# Final Trades scorecard theme: warm black and gold (dealt by taste-skill for a fintech product).
+# This file sits next to app.py, so it applies to this app only and overrides the repo-root
+# .streamlit/config.toml that the HW8 app uses.
+
+[theme]
+base = "dark"
+primaryColor = "#c9a45a"              # gold: the one accent
+backgroundColor = "#0c0a08"           # warm black
+secondaryBackgroundColor = "#181512"  # raised surface
+textColor = "#f3ede2"                 # vellum: warm ivory, softer than pure white
+linkColor = "#c9a45a"
+linkUnderline = false
+borderColor = "#2b2620"
+dataframeBorderColor = "#2b2620"
+dataframeHeaderBackgroundColor = "#14110e"
+dataframeHeaderTextColor = "#8f8a84"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "0.25rem"                # sharp corners for a finance product
+buttonRadius = "0.25rem"
+
+font = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@300..600&display=swap"
+headingFont = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@300..600&display=swap"
+codeFont = "DM Mono:https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap"
+baseFontSize = 15
+headingFontWeights = [300, 400, 400, 400, 500, 500]
+headingFontSizes = ["2.75rem", "1.9rem", "1.35rem"]
+metricValueFontSize = "2.1rem"
+metricValueFontWeight = 300
+
+# Info boxes in a quiet gold tint instead of Streamlit blue
+blueBackgroundColor = "#1c1812"
+blueTextColor = "#d9c08a"
+
+# Charts: sapphire = picks / beat SPY, copper = SPY / trailed SPY (validated on this ground)
+chartCategoricalColors = ["#4a86d8", "#d0743c", "#8f8a84"]
+
+[theme.sidebar]
+backgroundColor = "#100e0b"
+secondaryBackgroundColor = "#1d1915"
+borderColor = "#2b2620"
+headingFontSizes = ["1.5rem", "1.1rem"]

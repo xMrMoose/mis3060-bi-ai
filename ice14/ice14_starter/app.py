@@ -1,4 +1,6 @@
 """Final Trades 2025 scorecard: would following CNBC Halftime Report picks have beaten SPY?"""
+import html
+import math
 from datetime import date, timedelta
 
 import pandas as pd
@@ -7,9 +9,12 @@ import streamlit as st
 
 import market as m
 
-st.set_page_config(page_title="Final Trades 2025 Scorecard", layout="wide")
+st.set_page_config(page_title="Final Trades 2025 Scorecard", page_icon=":material/query_stats:", layout="wide")
 
-BLUE, ORANGE, GREY = "#257de0", "#f47230", "#8a8a8a"   # picks / SPY / reference lines
+# Palette (the theme lives in .streamlit/config.toml next to this file)
+GOLD, INK, MUTED, SURFACE = "#c9a45a", "#f3ede2", "#8f8a84", "#181512"   # gilt, vellum, ash, lacquer
+SAPPHIRE, COPPER = "#4a86d8", "#d0743c"          # picks / beat SPY, SPY / trailed SPY
+GRID, LINE, SOFT = "#221e19", "#2b2620", "#d8d2c8"
 DISCLAIMER = "Educational analysis, not investment advice."
 
 LABELS = {
@@ -20,6 +25,81 @@ LABELS = {
     "avg_excess": "Avg excess vs SPY", "hit_rate": "Share beat SPY", "analyst": "Analyst",
 }
 PERCENT_COLS = {"return", "spy_return", "excess", "avg_return", "avg_spy_return", "avg_excess", "hit_rate"}
+
+st.html(f"""<style>
+:root {{ --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }}
+
+/* Header */
+.ft-hero h1 {{ font-family: "Outfit", sans-serif; font-weight: 300; font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+  line-height: 1.06; letter-spacing: -0.035em; color: {INK}; margin: 0; padding: .5rem 0 0; max-width: 22ch; }}
+.ft-lede {{ color: {MUTED}; font-size: 1.05rem; line-height: 1.55; margin: 1rem 0 0; max-width: 62ch; }}
+.ft-brand {{ font-family: "Outfit", sans-serif; font-weight: 400; font-size: 1.2rem; letter-spacing: -0.02em; color: {INK}; }}
+.ft-brand span {{ display: block; font-size: .85rem; color: {MUTED}; margin-top: .15rem; letter-spacing: 0; }}
+
+/* The verdict: the page's answer, drawn as two engraved bars */
+.ft-verdict {{ max-width: 780px; margin: 2.2rem 0 0; }}
+.ft-row {{ display: grid; grid-template-columns: 10rem 1fr 7rem; align-items: center; gap: 1.25rem; padding: .5rem 0; }}
+.ft-lab {{ color: {MUTED}; font-size: .95rem; }}
+.ft-track {{ height: 12px; }}
+.ft-bar {{ display: block; height: 100%; width: var(--w); background: var(--c); border-radius: 1px;
+  animation: ft-draw 520ms var(--ease-out) var(--d, 0ms) both; }}
+.ft-bar.neg {{ background: transparent; box-shadow: inset 0 0 0 1px var(--c); }}
+.ft-num {{ font-family: "DM Mono", monospace; font-weight: 300; font-size: 1.7rem; letter-spacing: -0.03em;
+  color: {INK}; text-align: right; font-variant-numeric: tabular-nums; }}
+.ft-say {{ color: #d8d2c8; font-size: 1.05rem; line-height: 1.55; margin: 1rem 0 0; max-width: 62ch; }}
+@keyframes ft-draw {{ from {{ clip-path: inset(0 100% 0 0); }} to {{ clip-path: inset(0 0 0 0); }} }}
+
+/* Data provenance, under a hairline */
+.ft-meta {{ display: flex; flex-wrap: wrap; gap: .3rem 2.4rem; font-size: .88rem; color: {MUTED};
+  border-top: 1px solid {LINE}; margin-top: 2rem; padding-top: 1rem; }}
+.ft-meta b {{ font-weight: 400; color: #d8d2c8; margin-left: .4rem; font-variant-numeric: tabular-nums; }}
+.ft-note {{ font-size: .82rem; color: #6f6a64; margin: .35rem 0 1.6rem; }}
+
+/* First visit only: the header settles in, in reading order */
+@keyframes ft-in {{ from {{ opacity: 0; transform: translateY(6px); }} to {{ opacity: 1; transform: none; }} }}
+.ft-first > * {{ animation: ft-in 420ms var(--ease-out) both; }}
+.ft-first > :nth-child(2) {{ animation-delay: 60ms; }}
+
+/* KPI figures read like a statement line: no boxes, hairlines between */
+[data-testid="stMetricValue"] {{ font-family: "DM Mono", monospace; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }}
+[data-testid="stMetricLabel"] p {{ color: {MUTED}; font-size: .85rem; }}
+.st-key-kpis, .st-key-follow_kpis {{ border-top: 1px solid {LINE}; border-bottom: 1px solid {LINE}; padding: 1.1rem 0; }}
+.st-key-kpis [data-testid="stColumn"] + [data-testid="stColumn"],
+.st-key-follow_kpis [data-testid="stColumn"] + [data-testid="stColumn"] {{ border-left: 1px solid {LINE}; padding-left: 1.4rem; }}
+@media (max-width: 640px) {{
+  .ft-row {{ grid-template-columns: 6.5rem 1fr 5rem; gap: .75rem; }}
+  .ft-num {{ font-size: 1.3rem; }}
+  .st-key-kpis [data-testid="stColumn"] + [data-testid="stColumn"],
+  .st-key-follow_kpis [data-testid="stColumn"] + [data-testid="stColumn"] {{ border-left: 0; padding-left: 0; border-top: 1px solid {LINE}; padding-top: .8rem; }}
+}}
+
+/* Insight titles */
+h3 {{ letter-spacing: -0.02em; font-weight: 400; }}
+
+/* Analyst chips: quiet, so 22 names don't shout */
+[data-testid="stMultiSelect"] [data-tag] {{ background: #231f1a; border: 1px solid #3a3229; color: #e8dcc2; }}
+[data-testid="stMultiSelect"] [data-tag] span, [data-testid="stMultiSelect"] [data-tag] svg {{ color: #e8dcc2; fill: #e8dcc2; }}
+
+/* Switching tabs: a quick fade so the new panel doesn't jump in */
+@keyframes ft-fade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+[data-testid="stTabPanel"] {{ animation: ft-fade 180ms var(--ease-out); }}
+
+/* Press feedback on the download button; hover colour only where there is a real pointer */
+.stDownloadButton button {{ transition: transform 140ms var(--ease-out), border-color 150ms ease, color 150ms ease; }}
+.stDownloadButton button:active {{ transform: scale(0.97); }}
+@media (hover: hover) and (pointer: fine) {{
+  [role="tab"] p {{ transition: color 150ms ease; }}
+  [role="tab"]:hover p {{ color: {GOLD}; }}
+  .stDownloadButton button:hover {{ border-color: {GOLD}; color: {GOLD}; }}
+}}
+
+/* Reduced motion: keep the fades, drop movement and the bar draw */
+@media (prefers-reduced-motion: reduce) {{
+  .ft-first > * {{ animation: ft-fade 200ms ease both; }}
+  .ft-bar {{ animation: none; }}
+  .stDownloadButton button:active {{ transform: none; }}
+}}
+</style>""")
 
 
 @st.cache_data(ttl=6 * 60 * 60, show_spinner="Loading prices...")
@@ -39,6 +119,26 @@ def money(x: float) -> str:
 def points(x: float) -> str:
     """A return difference as percentage points, e.g. 4.1 points."""
     return f"{abs(x) * 100:.1f} percentage points"
+
+
+def style(fig: go.Figure, height: int = 420, legend: bool = True) -> go.Figure:
+    """Dark, quiet chart chrome that matches the app theme."""
+    fig.update_layout(
+        height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Outfit, sans-serif", color=MUTED, size=13),
+        hoverlabel=dict(bgcolor=SURFACE, bordercolor=GOLD, font=dict(family="Outfit, sans-serif", color=INK, size=13)),
+        showlegend=legend, legend=dict(orientation="h", x=0, y=1.1, font=dict(color=SOFT, size=13), bgcolor="rgba(0,0,0,0)"),
+        margin=dict(l=10, r=30, t=50, b=10),
+    )
+    axis = dict(gridcolor=GRID, linecolor=LINE, zeroline=False, showline=True, automargin=True,
+                tickfont=dict(family="Outfit, sans-serif", size=12, color=MUTED), title_font=dict(size=13, color=MUTED))
+    fig.update_xaxes(**axis)
+    fig.update_yaxes(**axis)
+    return fig
+
+
+def show_chart(fig: go.Figure):
+    st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False})
 
 
 def show_table(df: pd.DataFrame, height="auto"):
@@ -67,6 +167,10 @@ def stop_with(message: str):
 
 
 # ---------- Sidebar ----------
+st.sidebar.html('<div class="ft-brand">Final Trades<span>2025 scorecard</span></div>')
+first_visit = not st.session_state.get("seen", False)   # the header entrance plays once per visit
+st.session_state["seen"] = True
+enter = " ft-first" if first_visit else ""
 st.sidebar.header("Settings")
 live = st.sidebar.toggle("Try live prices (Yahoo Finance)", value=False,
                          help="About 300 tickers: the download can take a minute. Falls back to the snapshot if it fails.")
@@ -80,11 +184,14 @@ trades, prices, source = load_data(live, (date.today() + timedelta(days=1)).isof
 all_analysts = sorted(trades["guest"].unique())
 analysts = st.sidebar.multiselect("Analysts to include", all_analysts, default=all_analysts)
 
-# ---------- Title and data captions ----------
-st.title("Final Trades 2025: would following the picks have beaten the market?")
+# ---------- Header ----------
 last_price = prices["date"].max()
-st.caption(f"Prices: {source} · last price date {last_price:%b %d, %Y} · "
-           f"$1,000 per mention, bought at the close on the episode day, compared with SPY over the same dates.")
+st.html(f"""<div class="ft-hero{enter}">
+  <h1>Would following the picks have beaten the market?</h1>
+  <p class="ft-lede">Every final trade named on CNBC's Halftime Report in 2025, {len(trades):,} in all, bought with
+  $1,000 at the close on the day it aired and measured against SPY over the same dates.</p>
+</div>""")
+period = f"for {horizon_label.split(' (')[0]}" if horizon else "to the latest close"
 
 selected = trades[trades["guest"].isin(analysts)]
 if selected.empty:
@@ -101,19 +208,47 @@ if not_done:
     reasons.append(f"{not_done} have not reached the selling day by {last_price:%b %d, %Y} (or lack a price that day)")
 if no_buy_price:
     reasons.append(f"{no_buy_price} have no price on the buy day")
-st.caption(f"**{len(r)} of {len(selected)} mentions included** for {horizon_label.lower()}."
-           + (f" Skipped: {'; '.join(reasons)}." if reasons else ""))
+
+meta = f"""<div class="ft-meta">
+  <span>Prices<b>{html.escape(source)}</b></span>
+  <span>Last close<b>{last_price:%b %d, %Y}</b></span>
+  <span>Included<b>{len(r):,} of {len(selected):,} mentions</b></span>
+</div>
+<p class="ft-note">{html.escape("Skipped: " + "; ".join(reasons) + ".") if reasons else "No mentions skipped."}</p>"""
 
 if r.empty:
+    st.html(meta)
     stop_with("No mentions have a result for these filters. Try a shorter holding period or more analysts.")
 
-# ---------- KPI cards ----------
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Mentions included", f"{s['mentions']:,}")
-c2.metric("Average return", f"{s['avg_return']:.1%}", delta=f"{s['avg_excess']:+.1%} vs SPY")
-c3.metric("Beat SPY", f"{s['hit_rate']:.0%}", help="Share of mentions whose return was higher than SPY's over the same dates")
-c4.metric("Total P&L ($1,000 each)", money(s["pnl"]))
 
+def verdict_row(label: str, value: float, colour: str, scale: float, delay_ms: int) -> str:
+    """One engraved bar: length is the return's size; an outlined bar means a loss."""
+    width = abs(value) / scale * 100 if scale else 0
+    neg = " neg" if value < 0 else ""
+    return (f'<div class="ft-row"><span class="ft-lab">{label}</span>'
+            f'<span class="ft-track"><span class="ft-bar{neg}" style="--w:{width:.1f}%;--c:{colour};--d:{delay_ms}ms"></span></span>'
+            f'<span class="ft-num">{value:+.1%}</span></div>')
+
+
+pick_ret, spy_ret, excess = s["avg_return"], s["avg_spy_return"], s["avg_excess"]
+scale = max(abs(pick_ret), abs(spy_ret))
+verb = "beat" if excess > 0 else "trailed"
+st.html(f"""<div class="ft-verdict{enter}">
+  {verdict_row("Average pick", pick_ret, SAPPHIRE, scale, 120)}
+  {verdict_row("SPY, same dates", spy_ret, COPPER, scale, 180)}
+  <p class="ft-say">Held {period}, the average pick {verb} SPY by {points(excess)}.</p>
+</div>{meta}""")
+
+# ---------- KPI row ----------
+with st.container(key="kpis"):
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Mentions included", f"{s['mentions']:,}")
+    c2.metric("Average return", f"{s['avg_return']:.1%}", delta=f"{s['avg_excess']:+.1%} vs SPY")
+    c3.metric("Beat SPY", f"{s['hit_rate']:.0%}",
+              help="Share of mentions whose return was higher than SPY's over the same dates")
+    c4.metric("Total P&L ($1,000 each)", money(s["pnl"]))
+
+st.write("")
 # ---------- Tabs ----------
 tab_curve, tab_follow, tab_analysts, tab_mentions = st.tabs(
     ["Holding period", "Follow the picks", "Analysts", "Mentions"])
@@ -136,16 +271,21 @@ with tab_curve:
         st.subheader(title)
 
         fig = go.Figure()
-        fig.add_scatter(x=curve["months"], y=curve["avg_return"], name="Picks (average)",
-                        mode="lines+markers", line=dict(color=BLUE, width=2), marker=dict(size=8))
-        fig.add_scatter(x=curve["months"], y=curve["avg_spy_return"], name="SPY over the same dates",
-                        mode="lines+markers", line=dict(color=ORANGE, width=2), marker=dict(size=8))
-        fig.update_traces(hovertemplate="%{y:.1%}")
-        fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0),
-                          xaxis=dict(title="Months held", tickvals=curve["months"], ticksuffix=" mo"),
-                          yaxis=dict(title="Average return", tickformat=".0%", rangemode="tozero"),
-                          margin=dict(t=40))
-        st.plotly_chart(fig, width="stretch")
+        for col, name, colour in [("avg_return", "Picks (average)", SAPPHIRE),
+                                  ("avg_spy_return", "SPY over the same dates", COPPER)]:
+            fig.add_scatter(x=curve["months"], y=curve[col], name=name, mode="lines+markers",
+                            line=dict(color=colour, width=2),
+                            marker=dict(size=9, color=colour, line=dict(color="#0c0a08", width=2)),
+                            hovertemplate="%{y:.1%}")
+            fig.add_annotation(x=curve["months"].iloc[-1], y=curve[col].iloc[-1], text=f"{curve[col].iloc[-1]:.1%}",
+                               showarrow=False, xanchor="left", xshift=12,
+                               font=dict(family="DM Mono, monospace", size=13, color=SOFT))
+        style(fig)
+        fig.update_layout(hovermode="x unified")
+        fig.update_xaxes(title="Months held", tickvals=curve["months"], ticksuffix=" mo",
+                         range=[curve["months"].min() - 0.8, curve["months"].max() + 1.4], showgrid=False)
+        fig.update_yaxes(title="Average return", tickformat=".0%", rangemode="tozero")
+        show_chart(fig)
         show_table(curve)
         st.caption(f"Uses the same {n_same} mentions at every point: the ones that had been held 12 months "
                    f"(252 trading days) by {last_price:%b %d, %Y}. Not affected by the holding-period choice.")
@@ -160,20 +300,23 @@ with tab_follow:
         gap = picks - spy
         st.subheader(f"Following every pick turned {money(invested)} into {money(picks)}, "
                      f"{money(abs(gap))} {'more' if gap >= 0 else 'less'} than the same dollars in SPY")
-        k1, k2, k3 = st.columns(3)
-        k1.metric("Invested ($1,000 per mention)", money(invested))
-        k2.metric("Picks portfolio", money(picks), delta=f"{picks / invested - 1:+.1%}")
-        k3.metric("Same dollars in SPY", money(spy), delta=f"{spy / invested - 1:+.1%}")
+        with st.container(key="follow_kpis"):
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Invested ($1,000 per mention)", money(invested))
+            k2.metric("Picks portfolio", money(picks), delta=f"{picks / invested - 1:+.1%}")
+            k3.metric("Same dollars in SPY", money(spy), delta=f"{spy / invested - 1:+.1%}")
 
         fig = go.Figure()
-        fig.add_scatter(x=port["date"], y=port["picks_value"], name="Picks portfolio", line=dict(color=BLUE, width=2))
-        fig.add_scatter(x=port["date"], y=port["spy_value"], name="Same dollars in SPY", line=dict(color=ORANGE, width=2))
+        fig.add_scatter(x=port["date"], y=port["picks_value"], name="Picks portfolio", line=dict(color=SAPPHIRE, width=2))
+        fig.add_scatter(x=port["date"], y=port["spy_value"], name="Same dollars in SPY", line=dict(color=COPPER, width=2))
         fig.add_scatter(x=port["date"], y=port["invested"], name="Dollars invested",
-                        line=dict(color=GREY, width=2, dash="dot"))
+                        line=dict(color="#6f6a64", width=1.5, dash="dot"))
         fig.update_traces(hovertemplate="$%{y:,.0f}")
-        fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0),
-                          yaxis=dict(title="Value", tickprefix="$", tickformat=",.0f"), margin=dict(t=40))
-        st.plotly_chart(fig, width="stretch")
+        style(fig, height=440)
+        fig.update_layout(hovermode="x unified")
+        fig.update_xaxes(showgrid=False)
+        fig.update_yaxes(title="Value", tickprefix="$", tickformat=",.0f")
+        show_chart(fig)
         st.caption(f"$1,000 bought at each mention's entry close and held to {last_price:%b %d, %Y}; "
                    "SPY bought with the same dollars on the same days. Not affected by the holding-period choice.")
 
@@ -188,51 +331,59 @@ with tab_analysts:
     if shown.empty:
         st.info("No analyst has that many mentions. Lower the slider.")
     else:
-        period = f"over {horizon_label.split(' (')[0]}" if horizon else "held to the latest close"
         best, worst = shown.iloc[-1], shown.iloc[0]
         if len(shown) == 1:
-            verb = "beat" if best["avg_excess"] > 0 else "trailed"
-            title = f"{best['analyst']} {verb} SPY by {points(best['avg_excess'])} on average, {period}"
+            how = "beat" if best["avg_excess"] > 0 else "trailed"
+            title = f"{best['analyst']} {how} SPY by {points(best['avg_excess'])} on average, held {period}"
         else:
             ahead = int((shown["avg_excess"] > 0).sum())
             lead = f"{ahead} of {len(shown)} analysts" if ahead else f"None of the {len(shown)} analysts"
-            title = (f"{lead} beat SPY on average, {period}; best: {best['analyst']} ({best['avg_excess']:+.1%}), "
+            title = (f"{lead} beat SPY on average, held {period}; best: {best['analyst']} ({best['avg_excess']:+.1%}), "
                      f"worst: {worst['analyst']} ({worst['avg_excess']:+.1%})")
         st.subheader(title)
 
         fig = go.Figure(go.Bar(
             x=shown["avg_excess"], y=shown["analyst"], orientation="h",
-            marker=dict(color=[BLUE if v > 0 else ORANGE for v in shown["avg_excess"]]),
+            marker=dict(color=[SAPPHIRE if v > 0 else COPPER for v in shown["avg_excess"]], line=dict(width=0)),
             text=[f"{v:+.1%}" for v in shown["avg_excess"]], textposition="outside", cliponaxis=False,
+            textfont=dict(family="DM Mono, monospace", size=12, color=SOFT),
             customdata=shown["mentions"],
             hovertemplate="%{y}<br>Avg excess vs SPY: %{x:+.1%}<br>Mentions: %{customdata}<extra></extra>"))
-        fig.update_layout(height=140 + 28 * len(shown), bargap=0.25, margin=dict(t=50, r=60),
-                          xaxis=dict(title="Average excess return vs SPY", tickformat=".0%",
-                                     zeroline=True, zerolinecolor=GREY, zerolinewidth=1))
-        st.plotly_chart(fig, width="stretch")
-        st.caption("Blue: beat SPY on average. Orange: trailed SPY on average.")
+        style(fig, height=140 + 30 * len(shown), legend=False)
+        fig.update_layout(bargap=0.35, margin=dict(l=10, r=70, t=20, b=10))
+        fig.update_xaxes(title="Average excess return vs SPY", tickformat=".0%",
+                         zeroline=True, zerolinecolor=MUTED, zerolinewidth=1)
+        fig.update_yaxes(showgrid=False, showline=False, tickfont=dict(family="Outfit, sans-serif", size=13, color=SOFT))
+        show_chart(fig)
+        st.caption("Sapphire: beat SPY on average. Copper: trailed SPY on average.")
         show_table(shown.sort_values("avg_excess", ascending=False))
 
 with tab_mentions:
     median_excess = float(r["excess"].median())
     st.subheader(f"{s['hit_rate']:.0%} of mentions beat SPY; the typical (median) mention "
                  f"{'trailed' if median_excess < 0 else 'beat'} it by {points(median_excess)}")
-    fig = go.Figure(go.Histogram(x=r["excess"], nbinsx=40, marker=dict(color=BLUE),
-                                 hovertemplate="Excess %{x}<br>%{y} mentions<extra></extra>"))
-    fig.add_vline(x=0, line=dict(color=GREY, width=2, dash="dash"),
-                  annotation_text="Same as SPY", annotation_position="top")
-    fig.update_layout(bargap=0.05, margin=dict(t=40),
-                      xaxis=dict(title="Excess return vs SPY (left of the line = trailed SPY)", tickformat=".0%"),
-                      yaxis=dict(title="Mentions"))
-    st.plotly_chart(fig, width="stretch")
+    size = 0.05                                                  # 5-point-wide bars, with an edge exactly at zero
+    bins = dict(start=math.floor(r["excess"].min() / size) * size, end=r["excess"].max() + size, size=size)
+    fig = go.Figure()
+    for part, name, colour in [(r[r["excess"] < 0], "Trailed SPY", COPPER), (r[r["excess"] >= 0], "Beat SPY", SAPPHIRE)]:
+        fig.add_histogram(x=part["excess"], xbins=bins, name=f"{name} ({len(part)})", marker=dict(color=colour),
+                          hovertemplate="Excess %{x}<br>%{y} mentions<extra></extra>")
+    fig.add_vline(x=0, line=dict(color=MUTED, width=1, dash="dash"),
+                  annotation_text="Same as SPY", annotation_position="top",
+                  annotation_font=dict(family="Outfit, sans-serif", size=12, color=SOFT))
+    style(fig)
+    fig.update_layout(barmode="overlay", bargap=0.08)
+    fig.update_xaxes(title="Excess return vs SPY", tickformat=".0%", showgrid=False)
+    fig.update_yaxes(title="Mentions")
+    show_chart(fig)
 
     cols = ["ticker", "guest", "episode_date", "return", "spy_return", "excess"]
     left, right = st.columns(2)
     with left:
-        st.markdown("**Best 10 mentions** (largest excess vs SPY)")
+        st.markdown("**Best 10 mentions**, by excess return over SPY")
         show_table(r.nlargest(10, "excess")[cols])
     with right:
-        st.markdown("**Worst 10 mentions** (smallest excess vs SPY)")
+        st.markdown("**Worst 10 mentions**, by excess return under SPY")
         show_table(r.nsmallest(10, "excess")[cols])
 
     with st.expander(f"All mentions ({len(r)})"):
@@ -240,4 +391,5 @@ with tab_mentions:
         file_name = f"final_trades_{horizon}_trading_days.csv" if horizon else "final_trades_to_latest_close.csv"
         st.download_button("Download CSV", r.to_csv(index=False), file_name=file_name, mime="text/csv")
 
+st.write("")
 st.info(DISCLAIMER)
