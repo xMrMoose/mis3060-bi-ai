@@ -23,8 +23,13 @@ LABELS = {
     "return": "Return", "spy_return": "SPY return", "excess": "Excess vs SPY", "pnl": "P&L ($1,000 each)",
     "beat_spy": "Beat SPY", "mentions": "Mentions", "avg_return": "Avg return", "avg_spy_return": "Avg SPY return",
     "avg_excess": "Avg excess vs SPY", "hit_rate": "Share beat SPY", "analyst": "Analyst",
+    "invested": "Invested", "picks_value": "Picks value", "spy_value": "Same dollars in SPY",
+    "picks_gain": "Picks gain", "spy_gain": "SPY gain", "lead": "Lead over SPY", "worst_drop": "Worst drop",
 }
-PERCENT_COLS = {"return", "spy_return", "excess", "avg_return", "avg_spy_return", "avg_excess", "hit_rate"}
+PERCENT_COLS = {"return", "spy_return", "excess", "avg_return", "avg_spy_return", "avg_excess", "hit_rate",
+                "picks_gain", "spy_gain", "lead", "worst_drop"}
+MONEY_COLS = {"pnl", "invested", "picks_value", "spy_value"}
+ANALYST_COLOURS = ["#00a888", "#d28e05", "#338ced"]   # aqua, amber, blue: validated as a set on this ground
 
 st.html(f"""<style>
 :root {{ --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }}
@@ -150,7 +155,7 @@ def show_table(df: pd.DataFrame, height="auto"):
         if col in PERCENT_COLS:
             df[col] = df[col] * 100                    # 0.166 -> 16.6, shown as "16.6%"
             config[col] = st.column_config.NumberColumn(label, format="%.1f%%")
-        elif col == "pnl":
+        elif col in MONEY_COLS:
             config[col] = st.column_config.NumberColumn(label, format="dollar")
         elif col.endswith("_date"):
             config[col] = st.column_config.DateColumn(label, format="YYYY-MM-DD")
@@ -250,8 +255,8 @@ with st.container(key="kpis"):
 
 st.write("")
 # ---------- Tabs ----------
-tab_curve, tab_follow, tab_analysts, tab_mentions = st.tabs(
-    ["Holding period", "Follow the picks", "Analysts", "Mentions"])
+tab_curve, tab_follow, tab_analysts, tab_h2h, tab_mentions, tab_lookup = st.tabs(
+    ["Holding period", "Follow the picks", "Analysts", "Head to head", "Mentions", "Stock lookup"])
 
 with tab_curve:
     curve = m.holding_curve(selected, prices)
@@ -300,11 +305,17 @@ with tab_follow:
         gap = picks - spy
         st.subheader(f"Following every pick turned {money(invested)} into {money(picks)}, "
                      f"{money(abs(gap))} {'more' if gap >= 0 else 'less'} than the same dollars in SPY")
+        growth = m.growth_index(port)
+        dd_picks, dd_spy = m.drawdown(growth["picks_index"]), m.drawdown(growth["spy_index"])
         with st.container(key="follow_kpis"):
-            k1, k2, k3 = st.columns(3)
+            k1, k2, k3, k4 = st.columns(4)
             k1.metric("Invested ($1,000 per mention)", money(invested))
             k2.metric("Picks portfolio", money(picks), delta=f"{picks / invested - 1:+.1%}")
             k3.metric("Same dollars in SPY", money(spy), delta=f"{spy / invested - 1:+.1%}")
+            k4.metric("Worst drop from a peak", f"{dd_picks.min():.1%}", delta=f"SPY {dd_spy.min():.1%}",
+                      delta_color="off", delta_arrow="off",
+                      help="The largest fall from a previous high, measured on growth of $1 with each day's "
+                           "new purchases taken out, so fresh money doesn't hide a fall.")
 
         fig = go.Figure()
         fig.add_scatter(x=port["date"], y=port["picks_value"], name="Picks portfolio", line=dict(color=SAPPHIRE, width=2))
@@ -319,6 +330,23 @@ with tab_follow:
         show_chart(fig)
         st.caption(f"$1,000 bought at each mention's entry close and held to {last_price:%b %d, %Y}; "
                    "SPY bought with the same dollars on the same days. Not affected by the holding-period choice.")
+
+        worst_day = growth.loc[dd_picks.idxmin(), "date"]
+        deeper = "deeper than" if dd_picks.min() < dd_spy.min() else "shallower than"
+        st.subheader(f"At their worst, on {worst_day:%b %d, %Y}, the picks were {abs(dd_picks.min()):.1%} below their "
+                     f"previous high, {deeper} SPY's worst fall of {abs(dd_spy.min()):.1%}")
+        fig = go.Figure()
+        fig.add_scatter(x=growth["date"], y=dd_picks, name="Picks portfolio", line=dict(color=SAPPHIRE, width=2))
+        fig.add_scatter(x=growth["date"], y=dd_spy, name="Same dollars in SPY", line=dict(color=COPPER, width=2))
+        fig.update_traces(hovertemplate="%{y:.1%}")
+        style(fig, height=320)
+        fig.update_layout(hovermode="x unified")
+        fig.update_xaxes(showgrid=False)
+        fig.update_yaxes(title="Below previous high", tickformat=".0%")
+        show_chart(fig)
+        st.caption(f"Growth of $1 with each day's new purchases taken out, like a fund's unit price: "
+                   f"the picks turned $1 into ${growth['picks_index'].iloc[-1]:.2f}, SPY into "
+                   f"${growth['spy_index'].iloc[-1]:.2f}. 0% means at a new high.")
 
 with tab_analysts:
     stats = pd.DataFrame([{"analyst": g, **m.summary(group)} for g, group in r.groupby("guest")])
@@ -357,6 +385,101 @@ with tab_analysts:
         show_chart(fig)
         st.caption("Sapphire: beat SPY on average. Copper: trailed SPY on average.")
         show_table(shown.sort_values("avg_excess", ascending=False))
+
+with tab_h2h:
+    by_count = list(selected["guest"].value_counts().index)        # most mentions first
+    chosen = st.multiselect("Analysts to compare (up to 3)", by_count, default=by_count[:2], max_selections=3,
+                            key="h2h", help="Each analyst's own picks, $1,000 each, held to the last price date.")
+    rows, fig = [], go.Figure()
+    for name, colour in zip(chosen, ANALYST_COLOURS):
+        curve_a = m.portfolio_curve(selected[selected["guest"] == name], prices)
+        if curve_a.empty:
+            continue
+        gain = m.portfolio_gain(curve_a)
+        end_a = curve_a.iloc[-1]
+        rows.append({"analyst": name, "mentions": int(end_a["invested"] / m.STAKE), "invested": end_a["invested"],
+                     "picks_value": end_a["picks_value"], "spy_value": end_a["spy_value"],
+                     "picks_gain": gain["picks_gain"].iloc[-1], "spy_gain": gain["spy_gain"].iloc[-1],
+                     "lead": gain["lead"].iloc[-1],
+                     "worst_drop": m.drawdown(m.growth_index(curve_a)["picks_index"]).min()})
+        fig.add_scatter(x=gain["date"], y=gain["lead"], name=name, line=dict(color=colour, width=2),
+                        hovertemplate="%{y:+.1%}")
+        fig.add_annotation(x=gain["date"].iloc[-1], y=gain["lead"].iloc[-1], text=f"{name.split()[-1]} {gain['lead'].iloc[-1]:+.1%}",
+                           showarrow=False, xanchor="left", xshift=8, font=dict(size=13, color=SOFT))
+    if not rows:
+        st.info("Pick one or more analysts to compare.")
+    else:
+        table = pd.DataFrame(rows).sort_values("lead", ascending=False)
+        top, bottom = table.iloc[0], table.iloc[-1]
+        if len(table) == 1:
+            st.subheader(f"{top['analyst']}'s picks finished {top['lead']:+.1%} against the same dollars in SPY")
+        else:
+            st.subheader(f"{top['analyst']} did best against SPY ({top['lead']:+.1%}); "
+                         f"{bottom['analyst']} did worst ({bottom['lead']:+.1%})")
+        fig.add_hline(y=0, line=dict(color=MUTED, width=1, dash="dash"))   # even with SPY
+        style(fig, height=440)
+        fig.update_layout(hovermode="x unified", margin=dict(l=10, r=150, t=50, b=10))
+        fig.update_xaxes(showgrid=False)
+        fig.update_yaxes(title="Picks gain minus SPY gain", tickformat=".0%")
+        show_chart(fig)
+        st.caption("Each line is one analyst's picks, $1,000 each, against the same dollars put into SPY on the same "
+                   "days. Above the dashed line: ahead of SPY. Lines start at the analyst's first pick and can swing "
+                   "while they hold only a few stocks. Not affected by the holding-period choice.")
+        show_table(table)
+
+with tab_lookup:
+    names = selected.groupby("ticker")["company"].first()
+    counts = selected["ticker"].value_counts()
+    tickers = sorted(counts.index, key=lambda t: (-counts[t], t))           # most mentions first
+    ticker = st.selectbox("Stock", tickers, key="lookup",
+                          format_func=lambda t: f"{t}, {names[t]} ({counts[t]} {'mention' if counts[t] == 1 else 'mentions'})")
+    picks_t = selected[selected["ticker"] == ticker]
+    series = prices[prices["ticker"] == ticker].sort_values("date")
+    scored = m.mention_returns(picks_t, prices, horizon)
+    entries = m.mention_returns(picks_t, prices, 0)                        # buy day and buy price check
+    n = len(picks_t)
+    times = "time" if n == 1 else "times"
+    if entries.empty:
+        st.subheader(f"{ticker} was mentioned {n} {times}, but the price data has no close on "
+                     f"{'its buy day' if n == 1 else 'any of its buy days'}, so it can't be scored")
+    elif scored.empty:
+        st.subheader(f"{ticker} was mentioned {n} {times}; none has reached the selling day when held {period}")
+    else:
+        avg_t = m.summary(scored)["avg_excess"]
+        st.subheader(f"{ticker} was mentioned {n} {times}; held {period}, {int(scored['beat_spy'].sum())} of "
+                     f"{len(scored)} beat SPY, and on average they {'beat' if avg_t > 0 else 'trailed'} it "
+                     f"by {points(avg_t)}")
+
+    if series.empty:
+        st.info(f"There are no prices for {ticker} in the price data, so there is nothing to chart.")
+    else:
+        price_on = series.set_index("date")["close"]
+        status = dict(zip(scored["mention_id"], scored["beat_spy"]))
+        excess_of = dict(zip(scored["mention_id"], scored["excess"]))
+        fig = go.Figure()
+        fig.add_scatter(x=series["date"], y=series["close"], name=f"{ticker} adjusted close",
+                        line=dict(color=SOFT, width=1.5), hovertemplate="$%{y:,.2f}<extra></extra>")
+        groups = [("Beat SPY", SAPPHIRE, lambda i: i in status and bool(status[i])),
+                  ("Trailed SPY", COPPER, lambda i: i in status and not bool(status[i])),
+                  ("No result yet", MUTED, lambda i: i not in status)]
+        for label, colour, keep in groups:
+            part = entries[[keep(i) for i in entries["mention_id"]]]
+            if part.empty:
+                continue
+            notes = [f"{g}, {d:%b %d, %Y}<br>" + (f"{excess_of[i]:+.1%} vs SPY" if i in excess_of else "no result yet")
+                     for g, d, i in zip(part["guest"], part["episode_date"], part["mention_id"])]
+            fig.add_scatter(x=part["entry_date"], y=[price_on[d] for d in part["entry_date"]], mode="markers",
+                            name=label, text=notes, hovertemplate="%{text}<extra></extra>",
+                            marker=dict(size=11, color=colour, line=dict(color="#0c0a08", width=2)))
+        style(fig, height=420)
+        fig.update_layout(hovermode="closest")
+        fig.update_xaxes(showgrid=False)
+        fig.update_yaxes(title="Price", tickprefix="$")
+        show_chart(fig)
+        st.caption(f"Dots mark each buy, at the close on the day it aired; colour shows how it did when held {period}. "
+                   "Prices are adjusted for splits and dividends.")
+    if not scored.empty:
+        show_table(scored[["guest", "episode_date", "entry_date", "exit_date", "return", "spy_return", "excess", "pnl"]])
 
 with tab_mentions:
     median_excess = float(r["excess"].median())

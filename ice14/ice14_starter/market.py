@@ -180,3 +180,33 @@ def portfolio_curve(trades: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
         "picks_value": picks_value.to_numpy(),
         "spy_value": (spy_owned * wide.loc[days, BENCH]).to_numpy(),
     })
+
+
+def portfolio_gain(curve: pd.DataFrame) -> pd.DataFrame:
+    """% gain on the dollars invested so far, for the picks and for SPY, and the picks' lead over SPY
+    (picks gain minus SPY gain). One row per day of portfolio_curve(): date, picks_gain, spy_gain, lead."""
+    picks_gain = curve["picks_value"] / curve["invested"] - 1
+    spy_gain = curve["spy_value"] / curve["invested"] - 1
+    return pd.DataFrame({"date": curve["date"], "picks_gain": picks_gain, "spy_gain": spy_gain,
+                         "lead": picks_gain - spy_gain})
+
+
+def growth_index(curve: pd.DataFrame) -> pd.DataFrame:
+    """Growth of $1 for the picks and for SPY, like a fund's unit price: each day's new $1,000 purchases
+    are taken out before measuring the day's change, so fresh money never counts as a gain or a loss.
+    One row per day of portfolio_curve(): date, picks_index, spy_index (both start at 1.0)."""
+    out = pd.DataFrame({"date": curve["date"]})
+    if curve.empty:
+        return out.assign(picks_index=[], spy_index=[])
+    new_money = curve["invested"].diff().fillna(curve["invested"].iloc[0])   # dollars bought that day
+    for value_col, index_col in [("picks_value", "picks_index"), ("spy_value", "spy_index")]:
+        value = curve[value_col]
+        day_change = (value - new_money) / value.shift(1)    # yesterday's holdings, valued today
+        day_change.iloc[0] = 1.0
+        out[index_col] = day_change.cumprod().to_numpy()
+    return out
+
+
+def drawdown(index: pd.Series) -> pd.Series:
+    """How far below its highest point so far a series is on each day: 0 at a new high, -0.10 when 10% below."""
+    return index / index.cummax() - 1
